@@ -8,8 +8,7 @@ import { atributos, Avatar, Boton, Campo, claseBoton } from '../componentes/ui'
 import { api, avisar, repartirErrores, subirImagen } from '../lib/api'
 import { useSesion } from '../lib/datos'
 import { generos, type Usuario } from '../lib/tipos'
-import { reglaClave, reglaNombre } from './Acceso'
-import { reglaTelefono } from './Carrito'
+import { reglaClave, reglaNombre, reglaTelefono } from '../lib/reglas'
 
 const esquema = z.object({
   nombre: reglaNombre('tu nombre'),

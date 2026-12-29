@@ -14,21 +14,25 @@ export interface Usuario {
   direccion: string | null; genero: Genero | null; fotoUrl: string | null; rol: Rol
 }
 export interface Tienda {
-  nombre: string; ciudad: string; whatsapp: string; porcentajeItbis: number; enlaceWhatsapp: string
+  nombre: string; ciudad: string; whatsapp: string; mapaUrl: string; porcentajeItbis: number; enlaceWhatsapp: string
 }
 export interface Categoria { id: number; nombre: string; descripcion: string; cantidadProductos: number }
 export interface Tecnica { id: number; nombre: string; descripcion: string; precio: number }
 export interface Producto {
   id: number; nombre: string; descripcion: string; precio: number; stock: number; silueta: Silueta
   imagenUrl: string | null; colores: string[]; medidas: string[]; categoriaId: number; categoria: string
-  tecnicas: Tecnica[]
+  tecnicas: Tecnica[]; calificacion: number | null; cantidadResenas: number
+}
+export interface Resena {
+  id: number; usuarioId: number; nombre: string; fotoUrl: string | null; estrellas: number; comentario: string
+  fecha: string; compraVerificada: boolean; productoId: number; producto: string
 }
 export interface PedidoResumen {
   codigo: string; estado: Estado; fecha: string; total: number; unidades: number; cliente: string
   clienteFoto: string | null; siguientePaso: Estado | null
 }
 export interface Linea {
-  producto: string; silueta: Silueta; tecnica: string | null; precioUnitario: number; cantidad: number
+  productoId: number; producto: string; silueta: Silueta; tecnica: string | null; precioUnitario: number; cantidad: number
   importe: number; color: string | null; medida: string | null; texto: string | null; disenoUrl: string | null
 }
 export interface Pedido {

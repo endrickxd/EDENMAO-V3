@@ -25,7 +25,7 @@ export function MisPedidos() {
           <li key={p.codigo}>
             <Link to={`/pedidos/${p.codigo}`} className={`flex items-center gap-4 rounded-xl border-[1.5px] bg-hoja p-4 hover:border-tinta sm:p-5 ${p.estado === 'EsperandoAprobacion' ? 'border-amarillo' : 'border-linea'}`}>
               <div className="flex-1">
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><h2 className="text-lg [font-stretch:100%]">{p.codigo}</h2><Etiqueta estado={p.estado} /></div>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><h2 className="text-lg">{p.codigo}</h2><Etiqueta estado={p.estado} /></div>
                 <p className="mt-1.5">{estados[p.estado].detalle}</p>
                 <p className="text-sm text-suave">{fecha(p.fecha)}, {p.unidades} {p.unidades === 1 ? 'unidad' : 'unidades'}</p>
               </div>

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Menu, MessageCircle, Moon, ShoppingBag, Sun, X } from 'lucide-react'
+import { MapPin, Menu, MessageCircle, Moon, ShoppingBag, Sun, X } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
@@ -20,7 +20,8 @@ function useTema() {
   return { oscuro: tema === 'oscuro', alternar }
 }
 
-const icono = 'relative grid size-11 place-items-center rounded-lg hover:bg-linea/60'
+const pie = 'flex min-h-10 items-center text-white/85 hover:text-white hover:underline'
+const icono = 'relative grid size-11 place-items-center rounded-full hover:bg-cielo'
 
 export function Marco() {
   const { usuario, guardar } = useSesion()
@@ -28,14 +29,15 @@ export function Marco() {
   const { data: tienda } = useQuery(consultas.tienda)
   const unidades = useCarrito().reduce((s, a) => s + a.cantidad, 0)
   const [abierto, setAbierto] = useState(false)
-  const { pathname } = useLocation()
+  const { pathname, hash } = useLocation()
   const navegar = useNavigate()
-  useEffect(() => setAbierto(false), [pathname])
+  useEffect(() => setAbierto(false), [pathname, hash])
 
   const esAdmin = usuario?.rol === 'Administrador'
   const enlaces = [
     ['/catalogo', 'Catálogo'],
-    ...(esAdmin ? [['/admin', 'Panel']] : usuario ? [['/pedidos', 'Mis pedidos']] : []),
+    ...(esAdmin ? [['/admin', 'Panel']] : [['/#trabajos', 'Trabajos'], ['/#como-funciona', 'Cómo funciona'], ['/#ubicacion', 'Ubicación']]),
+    ...(usuario && !esAdmin ? [['/pedidos', 'Mis pedidos']] : []),
   ]
 
   const salir = async () => {
@@ -49,8 +51,8 @@ export function Marco() {
   }
 
   const menu = enlaces.map(([a, nombre]) => (
-    <NavLink key={a} to={a} className={({ isActive }) =>
-      `flex min-h-11 items-center rounded-lg px-3 font-semibold hover:bg-linea/60 ${isActive ? 'text-enlace' : ''}`}>
+    <NavLink key={a} to={a} onClick={() => setAbierto(false)} className={({ isActive }) =>
+      `flex min-h-11 items-center rounded-xl px-3.5 font-semibold whitespace-nowrap hover:bg-cielo ${isActive && !a.includes('#') ? 'text-enlace' : ''}`}>
       {nombre}
     </NavLink>
   ))
@@ -58,12 +60,12 @@ export function Marco() {
   return (
     <div className="flex min-h-dvh flex-col">
       <a href="#contenido" className="sr-only z-50 bg-hoja p-3 focus:not-sr-only focus:absolute">Saltar al contenido</a>
-      <header className="sticky top-0 z-30 border-b border-linea bg-papel">
-        <div className="contenedor flex h-16 items-center gap-2">
-          <Link to="/" className="mr-auto flex items-center gap-2 text-xl font-extrabold tracking-tight [font-stretch:115%]">
-            <img src="/logo.svg" alt="" className="size-9" />SurPrint
+      <header className="sticky top-0 z-30 bg-papel">
+        <div className="contenedor flex h-18 items-center gap-2 lg:h-21">
+          <Link to="/" className="mr-auto flex items-center gap-2 text-2xl font-extrabold tracking-tight">
+            <img src="/logo.svg" alt="" className="size-10" />SurPrint
           </Link>
-          <nav aria-label="Principal" className="hidden items-center gap-1 md:flex">{menu}</nav>
+          <nav aria-label="Principal" className="hidden items-center gap-1 lg:flex">{menu}</nav>
           <button type="button" onClick={alternar} className={icono} aria-label={oscuro ? 'Usar modo claro' : 'Usar modo oscuro'}>
             {oscuro ? <Sun className="size-5" /> : <Moon className="size-5" />}
           </button>
@@ -72,29 +74,29 @@ export function Marco() {
               <ShoppingBag className="size-5" />
               {unidades > 0 && (
                 <motion.span key={unidades} initial={{ scale: 1.6 }} animate={{ scale: 1 }}
-                  className="absolute top-0.5 right-0 grid h-5 min-w-5 place-items-center rounded-full bg-[#c70f6a] px-1 text-xs font-bold text-white">
+                  className="absolute top-0.5 right-0 grid h-5 min-w-5 place-items-center rounded-full bg-accion px-1 text-xs font-bold text-white">
                   {unidades}
                 </motion.span>
               )}
             </Link>
           )}
-          <div className="hidden items-center gap-2 md:flex">
+          <div className="hidden items-center gap-2 lg:flex">
             {usuario ? (
               <>
-                <Link to="/perfil" className="flex min-h-11 items-center gap-2 rounded-lg px-2 font-semibold hover:bg-linea/60">
+                <Link to="/perfil" className="flex min-h-11 items-center gap-2 rounded-lg px-2 font-semibold hover:bg-cielo">
                   <Avatar foto={usuario.fotoUrl} nombre="" className="size-8" />{usuario.nombre}
                 </Link>
                 <button type="button" onClick={salir} className="min-h-11 rounded-lg px-3 text-suave hover:text-tinta">Salir</button>
               </>
-            ) : <Link to="/entrar" className={claseBoton()}>Entrar</Link>}
+            ) : <Link to="/entrar" className={claseBoton('principal', 'ml-1 rounded-full! px-6!')}>Entrar</Link>}
           </div>
-          <button type="button" className={`${icono} md:hidden`} aria-expanded={abierto} aria-controls="menu-movil"
+          <button type="button" className={`${icono} lg:hidden`} aria-expanded={abierto} aria-controls="menu-movil"
             aria-label={abierto ? 'Cerrar menú' : 'Abrir menú'} onClick={() => setAbierto(!abierto)}>
             {abierto ? <X className="size-6" /> : <Menu className="size-6" />}
           </button>
         </div>
         {abierto && (
-          <nav id="menu-movil" aria-label="Menú" className="contenedor grid gap-1 border-t border-linea py-3 text-lg md:hidden">
+          <nav id="menu-movil" aria-label="Menú" className="contenedor grid gap-1 border-t border-linea py-3 text-lg lg:hidden">
             {menu}
             {usuario ? (
               <>
@@ -108,20 +110,30 @@ export function Marco() {
         )}
       </header>
 
-      <main id="contenido" className="flex-1"><Outlet /></main>
+      <main id="contenido" className={`flex-1 ${pathname === '/' ? '' : 'pb-16'}`}><Outlet /></main>
 
-      <footer className="mt-20 bg-marino text-white">
-        <div className="contenedor flex flex-col gap-6 py-10 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="text-2xl font-extrabold [font-stretch:120%]">Da vida a tus ideas</p>
-            <p className="mt-1 text-white/75">SurPrint, {tienda?.ciudad ?? 'Barahona'}</p>
+      <footer className="bg-marino text-white">
+        <div className="contenedor grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1.4fr] lg:gap-14 lg:py-18">
+          <div className="sm:max-lg:col-span-2">
+            <Link to="/" className="inline-flex items-center gap-3 text-3xl font-extrabold tracking-tight"><img src="/logo.svg" alt="" className="size-12 rounded-xl bg-white p-1.5" />SurPrint</Link>
+            <p className="mt-4 max-w-sm text-lg text-white/85">Personalizamos camisetas, tazas, gorras, afiches y tarjetas con el diseño que nos envías.</p>
+            {tienda && <a href={tienda.enlaceWhatsapp} target="_blank" rel="noreferrer" className={claseBoton('whatsapp', 'mt-6')}><MessageCircle className="size-5" aria-hidden />WhatsApp {tienda.whatsapp}</a>}
           </div>
-          {tienda && (
-            <a href={tienda.enlaceWhatsapp} target="_blank" rel="noreferrer" className={claseBoton('whatsapp')}>
-              <MessageCircle className="size-5" aria-hidden />WhatsApp {tienda.whatsapp}
-            </a>
-          )}
+          <nav aria-label="Tienda">
+            <h2 className="mb-2 text-xl">Tienda</h2>
+            {[['/catalogo', 'Catálogo'], ['/#ideas', 'Diseñar en línea'], ['/#trabajos', 'Trabajos'], ['/#como-funciona', 'Cómo funciona']].map(([a, n]) => <Link key={a} to={a} className={pie}>{n}</Link>)}
+          </nav>
+          <nav aria-label="Tu cuenta">
+            <h2 className="mb-2 text-xl">Tu cuenta</h2>
+            {(usuario ? [['/perfil', 'Mi perfil'], esAdmin ? ['/admin', 'Panel'] : ['/pedidos', 'Mis pedidos']] : [['/entrar', 'Entrar'], ['/registro', 'Crear cuenta'], ['/carrito', 'Carrito']]).map(([a, n]) => <Link key={a} to={a} className={pie}>{n}</Link>)}
+          </nav>
+          <div>
+            <h2 className="mb-2 text-xl">Visítanos</h2>
+            <address className="py-1.5 not-italic text-white/85">SurPrint<br />{tienda?.ciudad ?? 'Villa Jaragua, República Dominicana'}</address>
+            {tienda && <a href={tienda.mapaUrl} target="_blank" rel="noreferrer" className="mt-2 inline-flex min-h-11 items-center gap-2 font-semibold underline underline-offset-4"><MapPin className="size-5" aria-hidden />Abrir en Google Maps</a>}
+          </div>
         </div>
+        <p className="contenedor border-t border-white/20 py-6 text-sm text-white/80">© {new Date().getFullYear()} SurPrint, Villa Jaragua</p>
       </footer>
       <Toaster position="bottom-center" richColors theme={oscuro ? 'dark' : 'light'} />
     </div>

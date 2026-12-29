@@ -1,80 +1,48 @@
-import { zodResolver } from '@hookform/resolvers/zod'
-import { useForm } from 'react-hook-form'
-import { Link, Navigate, useLocation, useNavigate } from 'react-router'
-import { z } from 'zod'
-import { Mockup } from '../componentes/Mockup'
-import { atributos, Boton, Campo } from '../componentes/ui'
-import { api, repartirErrores } from '../lib/api'
-import { useSesion } from '../lib/datos'
-import type { Usuario } from '../lib/tipos'
+import { useQuery } from '@tanstack/react-query'
+import { MessageCircle } from 'lucide-react'
+import { Link, Navigate, useLocation } from 'react-router'
+import { FormularioAcceso } from '../componentes/FormularioAcceso'
+import { consultas, useSesion } from '../lib/datos'
 
-export const reglaClave = z.string().min(8, 'Usa al menos 8 caracteres.').max(100, 'Usa 100 caracteres como máximo.')
-  .regex(/[A-Za-zÁ-ú]/, 'Incluye al menos una letra.').regex(/\d/, 'Incluye al menos un número.')
-export const reglaNombre = (que: string) => z.string().trim().min(1, `Escribe ${que}.`).max(50, 'Usa 50 caracteres como máximo.')
-
-const entrada = z.object({
-  nombre: z.string(), apellido: z.string(),
-  email: z.string().min(1, 'Escribe tu correo.'), clave: z.string().min(1, 'Escribe tu contraseña.'),
-})
-const registro = z.object({
-  nombre: reglaNombre('tu nombre'), apellido: reglaNombre('tu apellido'),
-  email: z.email('Escribe un correo válido, por ejemplo nombre@correo.com.'), clave: reglaClave,
-})
-type Datos = z.infer<typeof registro>
+const fotos: [string, string][] = [
+  ['caricaturas', 'row-span-2'], ['taza', ''], ['aventura-negra', ''], ['navidad', ''], ['aventura-blanca', ''],
+]
 
 export function Acceso({ modo }: { modo: 'entrar' | 'registro' }) {
   const nuevo = modo === 'registro'
-  const { usuario, guardar } = useSesion()
+  const { usuario } = useSesion()
   const { state } = useLocation()
-  const navegar = useNavigate()
-  const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm<Datos>({
-    resolver: zodResolver(nuevo ? registro : entrada),
-    defaultValues: { nombre: '', apellido: '', email: '', clave: '' },
-  })
-
-  const destino = (u: Usuario) => state?.volver ?? (u.rol === 'Administrador' ? '/admin' : '/catalogo')
-  if (usuario && !isSubmitting) return <Navigate to={destino(usuario)} replace />
-
-  const enviar = handleSubmit(async (datos) => {
-    try {
-      const u = await api<Usuario>(nuevo ? '/auth/registro' : '/auth/entrar', 'POST', datos)
-      guardar(u)
-      navegar(destino(u), { replace: true })
-    } catch (e) {
-      repartirErrores(e, setError, ['nombre', 'apellido', 'email', 'clave'])
-    }
-  })
+  const { data: tienda } = useQuery(consultas.tienda)
+  if (usuario) return <Navigate to={state?.volver ?? (usuario.rol === 'Administrador' ? '/admin' : '/catalogo')} replace />
 
   return (
-    <div className="contenedor grid items-center gap-12 py-10 md:min-h-[70vh] md:grid-cols-2">
+    <div className="contenedor grid items-stretch gap-10 py-6 lg:min-h-[44rem] lg:grid-cols-[1fr_1.15fr] lg:gap-16">
       <title>{`${nuevo ? 'Crear cuenta' : 'Entrar'} | SurPrint`}</title>
-      <form onSubmit={enviar} noValidate className="mx-auto grid w-full max-w-md gap-5">
-        <h1 className="mb-2 text-4xl">{nuevo ? 'Crea tu cuenta' : 'Entra a tu cuenta'}</h1>
-        {nuevo && (
-          <div className="grid gap-5 sm:grid-cols-2">
-            <Campo id="nombre" etiqueta="Nombre" error={errors.nombre?.message}>
-              <input {...atributos('nombre', errors.nombre?.message)} autoComplete="given-name" {...register('nombre')} />
-            </Campo>
-            <Campo id="apellido" etiqueta="Apellido" error={errors.apellido?.message}>
-              <input {...atributos('apellido', errors.apellido?.message)} autoComplete="family-name" {...register('apellido')} />
-            </Campo>
-          </div>
-        )}
-        <Campo id="email" etiqueta="Correo" error={errors.email?.message}>
-          <input {...atributos('email', errors.email?.message)} type="email" autoComplete="email" {...register('email')} />
-        </Campo>
-        <Campo id="clave" etiqueta="Contraseña" error={errors.clave?.message} ayuda={nuevo ? '8 caracteres o más, con letras y números.' : undefined}>
-          <input {...atributos('clave', errors.clave?.message)} type="password" autoComplete={nuevo ? 'new-password' : 'current-password'} {...register('clave')} />
-        </Campo>
-        <Boton type="submit" cargando={isSubmitting} className="text-lg">{nuevo ? 'Crear cuenta' : 'Entrar'}</Boton>
-        <p className="text-suave">
+      <div className="mx-auto flex w-full max-w-md flex-col justify-center py-6">
+        <h1 className="text-4xl md:text-5xl">{nuevo ? 'Crea tu cuenta' : 'Qué bueno verte'}</h1>
+        <p className="mt-3 mb-8 text-lg text-suave">
+          {nuevo ? 'Guarda tus diseños, sigue tus pedidos y deja reseñas.' : 'Entra para ver tus pedidos y seguir con tus diseños.'}
+        </p>
+        <FormularioAcceso nuevo={nuevo} />
+        <p className="mt-6 text-lg">
           {nuevo ? '¿Ya tienes cuenta? ' : '¿Es tu primera vez? '}
           <Link to={nuevo ? '/entrar' : '/registro'} state={state} className="font-semibold text-enlace underline">{nuevo ? 'Entra aquí' : 'Crea una cuenta'}</Link>
         </p>
-      </form>
-      <div className="hidden rounded-2xl bg-amarillo p-10 md:block">
-        <Mockup silueta="Camiseta" color="#2323D9" texto={nuevo ? 'Hola, equipo' : 'Qué bueno verte'} className="mx-auto w-full max-w-md" />
+        {!nuevo && tienda && (
+          <a href={tienda.enlaceWhatsapp} target="_blank" rel="noreferrer" className="mt-2 inline-flex min-h-11 items-center gap-2 text-suave hover:text-tinta">
+            <MessageCircle className="size-4" aria-hidden />¿No recuerdas tu contraseña? Escríbenos
+          </a>
+        )}
       </div>
+      <aside className="hidden flex-col rounded-[2rem] bg-azul p-8 text-white lg:flex xl:p-10">
+        <ul className="grid flex-1 grid-cols-3 grid-rows-2 gap-4" aria-label="Trabajos del taller">
+          {fotos.map(([archivo, clase]) => (
+            <li key={archivo} className={`relative overflow-hidden rounded-2xl bg-white ${clase}`}><img src={`/trabajos/${archivo}.webp`} alt="" className="absolute inset-0 size-full object-cover" /></li>
+          ))}
+        </ul>
+        <p className="mt-8 text-4xl leading-tight font-extrabold tracking-tight">{nuevo ? 'Tu próximo diseño puede estar aquí' : 'Da vida a tus ideas'}</p>
+        <p className="mt-3 text-lg">{nuevo ? 'Apruebas el boceto antes de que imprimamos.' : 'Camisetas, tazas y afiches hechos en Villa Jaragua.'}</p>
+      </aside>
     </div>
   )
 }

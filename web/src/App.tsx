@@ -13,7 +13,6 @@ import { MisPedidos } from './paginas/MisPedidos'
 import { Perfil } from './paginas/Perfil'
 import { Personalizar } from './paginas/Personalizar'
 
-// El panel solo lo descarga quien lo usa.
 const Panel = lazy(() => import('./paginas/admin/Panel'))
 const AdminPedidos = lazy(() => import('./paginas/admin/Pedidos'))
 const AdminProductos = lazy(() => import('./paginas/admin/Productos'))
@@ -30,11 +29,11 @@ function Protegida({ rol, children }: { rol?: Rol; children?: ReactNode }) {
 }
 
 function SubirAlCambiar() {
-  const { pathname, hash } = useLocation()
+  const { pathname, hash, key } = useLocation()
   useEffect(() => {
-    if (hash) document.querySelector(hash)?.scrollIntoView()
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView()
     else window.scrollTo(0, 0)
-  }, [pathname, hash])
+  }, [pathname, hash, key])
   return null
 }
 

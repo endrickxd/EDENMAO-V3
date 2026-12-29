@@ -1,10 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, FileText, ImagePlus, MessageCircle } from 'lucide-react'
+import { ArrowLeft, FileText, ImagePlus, MessageCircle, Star } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { LineaDeTiempo } from '../componentes/LineaDeTiempo'
+import { DialogoResena } from '../componentes/Resenas'
 import { Mockup } from '../componentes/Mockup'
 import { atributos, Boton, Campo, Cargando, claseBoton, Dialogo, Etiqueta, FalloDeCarga } from '../componentes/ui'
 import { api, avisar, subirImagen } from '../lib/api'
@@ -18,6 +19,7 @@ export function DetallePedido({ admin = false }: { admin?: boolean }) {
   const { data: pedido, isPending, error, refetch } = useQuery(consulta)
   const cliente = useQueryClient()
   const [ocupado, setOcupado] = useState(false)
+  const [resena, setResena] = useState<{ id: number; nombre: string } | null>(null)
   const [dialogo, setDialogo] = useState<'cambios' | 'cancelar' | null>(null)
 
   if (isPending) return <Cargando texto="Buscando el pedido" />
@@ -82,12 +84,15 @@ export function DetallePedido({ admin = false }: { admin?: boolean }) {
             <ul className="divide-y divide-linea border-y border-linea">
               {pedido.lineas.map((l, i) => (
                 <li key={i} className="flex gap-4 py-4">
-                  <Mockup silueta={l.silueta} color={l.color ?? undefined} texto={l.texto} imagen={l.disenoUrl} className="size-20 shrink-0 rounded-lg bg-linea/70 p-1.5 dark:bg-hoja" />
+                  <Mockup silueta={l.silueta} color={l.color ?? undefined} texto={l.texto} imagen={l.disenoUrl} className="size-20 shrink-0 rounded-lg bg-cielo p-1.5" />
                   <div className="min-w-0 flex-1">
                     <div className="flex justify-between gap-3"><h3>{l.producto}</h3><p className="font-semibold whitespace-nowrap">{dinero(l.importe)}</p></div>
                     <p className="text-sm break-words text-suave">{[l.tecnica, l.color && nombreColor(l.color), l.medida, l.texto && `“${l.texto}”`].filter(Boolean).join(', ')}</p>
                     <p className="text-sm text-suave">{l.cantidad} x {dinero(l.precioUnitario)}</p>
                     {l.disenoUrl && <a href={l.disenoUrl} target="_blank" rel="noreferrer" className="text-sm font-semibold text-enlace underline">Ver diseño original</a>}
+                    {!admin && pedido.estado === 'Entregado' && (
+                      <button type="button" onClick={() => setResena({ id: l.productoId, nombre: l.producto })} className="flex min-h-11 items-center gap-2 font-semibold text-enlace hover:underline"><Star className="size-4" aria-hidden />Calificar este producto</button>
+                    )}
                   </div>
                 </li>
               ))}
@@ -115,6 +120,7 @@ export function DetallePedido({ admin = false }: { admin?: boolean }) {
         </div>
       </div>
 
+      {resena && <DialogoResena abierto cerrar={() => setResena(null)} productoId={resena.id} producto={resena.nombre} />}
       <Dialogo abierto={dialogo === 'cambios'} cerrar={() => setDialogo(null)} titulo="¿Qué quieres cambiar?">
         <Comentario etiqueta="Cambios" boton="Enviar cambios" obligatorio ocupado={ocupado} enviar={(comentario) => ejecutar('cambios', { comentario }, 'Enviamos tus cambios al taller.')} />
       </Dialogo>

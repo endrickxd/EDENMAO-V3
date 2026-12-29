@@ -1,32 +1,36 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/archivo/wdth.css';
+@import '@fontsource-variable/figtree/wght.css';
 
 @custom-variant dark (&:where([data-tema='oscuro'], [data-tema='oscuro'] *));
 
 :root {
-  --papel: #f3f4fb;
-  --hoja: #ffffff;
-  --tinta: #14163d;
-  --suave: #565a80;
-  --linea: #d3d6ec;
-  --accion: #2323d9;
+  --papel: #ffffff;
+  --hoja: #f4f6fc;
+  --cielo: #dfe8ff;
+  --tinta: #15181f;
+  --suave: #4a5160;
+  --linea: #d9dfec;
+  --accion: #1f4fff;
+  --accion-fuerte: #143bd1;
   --sobre-accion: #ffffff;
-  --enlace: #2323d9;
-  --peligro: #b80f4f;
+  --enlace: #1f4fff;
+  --peligro: #b3123f;
   --exito: #14663f;
   color-scheme: light;
 }
 
 [data-tema='oscuro'] {
-  --papel: #11133b;
-  --hoja: #1b1e55;
-  --tinta: #f1f2ff;
-  --suave: #b3b7e3;
-  --linea: #363a80;
-  --accion: #ffdd00;
-  --sobre-accion: #14163d;
-  --enlace: #ffdd00;
-  --peligro: #ff8fbd;
+  --papel: #0e1220;
+  --hoja: #181f35;
+  --cielo: #202c52;
+  --tinta: #f2f5ff;
+  --suave: #b2bbd4;
+  --linea: #303b5c;
+  --accion: #3a64ff;
+  --accion-fuerte: #2b53ea;
+  --sobre-accion: #ffffff;
+  --enlace: #9db5ff;
+  --peligro: #ff93ad;
   --exito: #7fe0ae;
   color-scheme: dark;
 }
@@ -38,27 +42,39 @@
   --color-suave: var(--suave);
   --color-linea: var(--linea);
   --color-accion: var(--accion);
+  --color-accion-fuerte: var(--accion-fuerte);
+  --color-cielo: var(--cielo);
   --color-sobre-accion: var(--sobre-accion);
   --color-enlace: var(--enlace);
   --color-peligro: var(--peligro);
   --color-exito: var(--exito);
-  --color-azul: #2323d9;
+  --color-azul: #1f4fff;
   --color-amarillo: #ffdd00;
   --color-magenta: #e4127b;
-  --color-marino: #14163d;
-  --font-sans: 'Archivo Variable', system-ui, sans-serif;
+  --color-marino: #0c1a4d;
+  --font-sans: 'Figtree Variable', system-ui, sans-serif;
 }
 
 @layer base {
+  html {
+    scroll-padding-top: 6rem;
+  }
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+  @media (pointer: fine) {
+    html {
+      scrollbar-gutter: stable;
+    }
+  }
   body {
     @apply bg-papel text-tinta antialiased transition-colors duration-300;
   }
   h1,
   h2 {
-    font-stretch: 120%;
     font-weight: 800;
     letter-spacing: -0.025em;
-    line-height: 1.02;
+    line-height: 1.06;
     text-wrap: balance;
   }
   h3 {
@@ -82,16 +98,16 @@
 @utility contenedor {
   margin-inline: auto;
   width: 100%;
-  max-width: 76rem;
+  max-width: 84rem;
   padding-inline: clamp(1rem, 4vw, 2.5rem);
 }
 
 @utility campo {
   width: 100%;
-  min-height: 2.875rem;
-  border: 1.5px solid var(--linea);
-  border-radius: 0.5rem;
-  background: var(--hoja);
+  min-height: 3rem;
+  border: 1.5px solid color-mix(in oklab, var(--suave) 55%, var(--papel));
+  border-radius: 0.75rem;
+  background: var(--papel);
   padding: 0.5rem 0.875rem;
   color: var(--tinta);
   &::placeholder {
@@ -99,6 +115,41 @@
   }
   &[aria-invalid='true'] {
     border-color: var(--peligro);
+  }
+}
+
+@layer components {
+  dialog {
+    opacity: 0;
+    transform: translateY(1.5rem) scale(0.98);
+    transition: opacity 0.25s, transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), overlay 0.3s allow-discrete, display 0.3s allow-discrete;
+  }
+  dialog::backdrop {
+    background: rgb(8 14 40 / 0);
+    transition: background 0.3s, overlay 0.3s allow-discrete, display 0.3s allow-discrete;
+  }
+  dialog[open] {
+    opacity: 1;
+    transform: none;
+  }
+  dialog[open]::backdrop {
+    background: rgb(8 14 40 / 0.65);
+  }
+  @starting-style {
+    dialog[open] {
+      opacity: 0;
+      transform: translateY(1.5rem) scale(0.98);
+    }
+    dialog[open]::backdrop {
+      background: rgb(8 14 40 / 0);
+    }
+  }
+}
+
+@utility sin-barra {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
   }
 }
 

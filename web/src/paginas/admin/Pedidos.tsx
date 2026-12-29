@@ -41,7 +41,7 @@ export default function AdminPedidos() {
         <ul className="divide-y divide-linea rounded-xl bg-hoja">
           {visibles.map((p) => (
             <li key={p.codigo}>
-              <Link to={`/admin/pedidos/${p.codigo}`} className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-1 p-4 hover:bg-linea/40 md:grid-cols-[auto_1fr_10rem_9rem_8rem]">
+              <Link to={`/admin/pedidos/${p.codigo}`} className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-1 p-4 hover:bg-cielo md:grid-cols-[auto_1fr_10rem_9rem_8rem]">
                 <Avatar foto={p.clienteFoto} nombre="" />
                 <span><strong className="block">{p.cliente}</strong><span className="text-sm text-suave">{p.codigo}, {p.unidades} {p.unidades === 1 ? 'unidad' : 'unidades'}</span></span>
                 <span className="hidden text-sm text-suave md:block">{fecha(p.fecha)}</span>

@@ -50,6 +50,16 @@ Recibido → En diseño → Por aprobar → En producción → Listo → Entrega
 
 En "Por aprobar" solo el cliente puede continuar: aprueba el boceto o pide cambios, y el pedido vuelve a diseño. Se puede cancelar hasta antes de producir.
 
+## Seguridad y datos
+
+- Tras 5 contraseñas incorrectas la cuenta se bloquea 15 minutos. Además, cada dirección IP puede hacer 10 intentos por minuto.
+- Cada compra lleva una clave de solicitud única: repetir el envío devuelve el mismo pedido y la misma factura.
+- Un cliente registrado puede dejar una reseña por producto. "Compra verificada" aparece si ya recibió un pedido con ese producto.
+
+## Diseño
+
+`PRODUCT.md` describe el negocio y `DESIGN.md` los colores, la letra y los componentes. La foto de portada está en `web/public/bienvenida.webp` y `bienvenida-movil.webp`; los trabajos del carrusel, en `web/public/trabajos` y `web/src/componentes/Carrusel.tsx`.
+
 ## Pruebas
 
 ```powershell
@@ -67,4 +77,4 @@ cd web; npm test
 - Usa HTTPS: la cookie de sesión lo exige.
 - Guarda la carpeta `App_Data/uploads` en un disco persistente.
 
-El WhatsApp, la ciudad y el ITBIS se cambian en `src/Surprint.Api/appsettings.json`. La factura es un comprobante interno, sin NCF.
+El WhatsApp, la ciudad, el enlace del mapa y el ITBIS se cambian en `src/Surprint.Api/appsettings.json`. La factura es un comprobante interno, sin NCF.

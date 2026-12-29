@@ -1,13 +1,17 @@
 import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from './api'
-import type { Categoria, Pedido, PedidoResumen, Producto, Tienda, Usuario } from './tipos'
+import type { Categoria, Pedido, PedidoResumen, Producto, Resena, Tienda, Usuario } from './tipos'
 
 export const consultas = {
-  yo: queryOptions({ queryKey: ['yo'], queryFn: () => api<Usuario | null>('/auth/yo'), staleTime: Infinity }),
+  yo: queryOptions({ queryKey: ['yo'], queryFn: async () => (await api<Usuario | null>('/auth/yo')) ?? null, staleTime: Infinity }),
   tienda: queryOptions({ queryKey: ['tienda'], queryFn: () => api<Tienda>('/tienda'), staleTime: Infinity }),
   categorias: queryOptions({ queryKey: ['categorias'], queryFn: () => api<Categoria[]>('/categorias') }),
   productos: queryOptions({ queryKey: ['productos'], queryFn: () => api<Producto[]>('/productos') }),
-  // Se refresca solo para que el cliente vea avanzar su pedido sin recargar.
+  resenas: (productoId: number) => queryOptions({
+    queryKey: ['resenas', productoId],
+    queryFn: () => api<Resena[]>(`/productos/${productoId}/resenas`),
+  }),
+  resenasRecientes: queryOptions({ queryKey: ['resenas', 'recientes'], queryFn: () => api<Resena[]>('/resenas') }),
   pedidos: (admin: boolean) => queryOptions({
     queryKey: ['pedidos', admin],
     queryFn: () => api<PedidoResumen[]>(admin ? '/admin/pedidos' : '/pedidos'),
@@ -27,7 +31,6 @@ export function useSesion() {
     usuario: data ?? null,
     cargando: isPending,
     guardar(usuario: Usuario | null) {
-      // Al cambiar de cuenta se descarta todo lo que pertenecía a la anterior.
       cliente.removeQueries({ predicate: (q) => ['pedidos', 'pedido', 'resumen', 'clientes'].includes(String(q.queryKey[0])) })
       cliente.setQueryData(consultas.yo.queryKey, usuario)
     },

@@ -39,12 +39,11 @@ export default function AdminCategorias() {
         <h1 className="text-4xl">Categorías</h1>
         <Boton onClick={() => setEditando('nueva')}><Plus className="size-5" aria-hidden />Añadir categoría</Boton>
       </div>
-      <ul className="divide-y divide-linea rounded-xl bg-hoja">
+      <ul className="divide-y divide-linea rounded-2xl bg-hoja px-2">
         {data.map((c) => (
           <li key={c.id} className="flex items-center gap-3 p-4">
             <div className="min-w-0 flex-1"><strong>{c.nombre}</strong><p className="text-sm text-suave">{c.descripcion} {c.cantidadProductos} {c.cantidadProductos === 1 ? 'producto' : 'productos'}.</p></div>
-            <button type="button" aria-label={`Editar ${c.nombre}`} onClick={() => setEditando(c)} className="grid size-11 place-items-center rounded-lg hover:bg-linea/60"><Pencil className="size-5" /></button>
-            {/* Solo se puede borrar vacía, así que no hace falta confirmar. */}
+            <button type="button" aria-label={`Editar ${c.nombre}`} onClick={() => setEditando(c)} className="grid size-11 place-items-center rounded-lg hover:bg-cielo"><Pencil className="size-5" /></button>
             <button type="button" aria-label={`Eliminar ${c.nombre}`} title={c.cantidadProductos ? 'Mueve antes sus productos' : undefined} disabled={c.cantidadProductos > 0} onClick={() => borrar(c)} className="grid size-11 place-items-center rounded-lg text-peligro hover:bg-peligro/10 disabled:opacity-35"><Trash2 className="size-5" /></button>
           </li>
         ))}

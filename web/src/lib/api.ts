@@ -26,11 +26,10 @@ export async function api<T>(ruta: string, metodo = 'GET', cuerpo?: unknown): Pr
   try {
     problema = JSON.parse(texto)
   } catch {
-    /* un proxy caído puede responder sin JSON */
   }
   const mensaje =
     r.status === 401 && !problema.title?.includes(' ') ? 'Tu sesión terminó. Entra de nuevo.'
-    : r.status === 429 ? 'Demasiados intentos. Espera un minuto y vuelve a probar.'
+    : r.status === 429 && !problema.title?.startsWith('Demasiados intentos') ? 'Demasiados intentos. Espera un minuto y vuelve a probar.'
     : r.status === 413 ? 'La imagen supera los 5 MB.'
     : (problema.title ?? 'El servidor no responde. Inténtalo de nuevo en un momento.')
   throw new ErrorApi(mensaje, r.status, problema.errors)
@@ -47,7 +46,6 @@ export const avisar = (e: unknown) => {
   toast.error(e instanceof Error ? e.message : 'Algo falló. Inténtalo de nuevo.')
 }
 
-/** Coloca los errores de validación del servidor junto a su campo y el resto en un aviso. */
 export function repartirErrores<T extends FieldValues>(e: unknown, setError: UseFormSetError<T>, campos: string[]) {
   if (!(e instanceof ErrorApi)) return avisar(e)
   let colocado = false

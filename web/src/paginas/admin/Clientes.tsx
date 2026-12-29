@@ -24,7 +24,7 @@ export default function AdminClientes() {
   return (
     <>
       <h1 className="mb-6 text-4xl">Clientes</h1>
-      <ul className="divide-y divide-linea rounded-xl bg-hoja">
+      <ul className="divide-y divide-linea rounded-2xl bg-hoja px-2">
         {data.map((c) => (
           <li key={c.id} className="flex flex-wrap items-center gap-4 p-4">
             <Avatar foto={c.fotoUrl} nombre="" className={`size-12 ${c.activo ? '' : 'grayscale'}`} />

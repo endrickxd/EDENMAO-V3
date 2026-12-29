@@ -1,116 +1,132 @@
 import { useQuery } from '@tanstack/react-query'
+import { ImagePlus, MapPin, MessageCircle } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useState } from 'react'
-import { Colores } from '../componentes/Colores'
+import { Link } from 'react-router'
+import { Carrusel } from '../componentes/Carrusel'
+import { EnviarDiseno } from '../componentes/EnviarDiseno'
+import { Ideas } from '../componentes/Ideas'
 import { Mockup } from '../componentes/Mockup'
-import { Rejilla } from '../componentes/TarjetaProducto'
-import { BotonEnlace } from '../componentes/ui'
+import { TarjetaResena } from '../componentes/Resenas'
+import { Rejilla, RejillaCargando } from '../componentes/TarjetaProducto'
+import { Boton, BotonEnlace, claseBoton, FalloDeCarga } from '../componentes/ui'
 import { consultas } from '../lib/datos'
-import { siluetas, type Silueta } from '../lib/tipos'
+import type { Silueta } from '../lib/tipos'
 
-const muestras: Silueta[] = ['Camiseta', 'Taza', 'Gorra', 'Bolso', 'Sticker']
-const colores = ['#FFFFFF', '#17181C', '#2323D9', '#E4127B', '#C8102E']
-
-const trabajos = [
-  ['aventura-negra', 'Camiseta negra con collage de Aventura', 'Camiseta con collage'],
-  ['taza', 'Taza alta naranja con silueta en negro', 'Taza alta en vinil'],
-  ['caricaturas', 'Camiseta negra con nueve caricaturas a todo color', 'Camiseta a todo color'],
-  ['afiche-rid', 'Afiche con el logo de RID Instalaciones', 'Afiche para RID Instalaciones'],
-  ['polo', 'Polo blanco con ribetes azules y logo en el pecho', 'Polo de uniforme'],
-  ['navidad', 'Camisetas navideñas rojas y verdes', 'Camisetas de Navidad'],
+const portadas: { categoria: string; silueta: Silueta; color: string; texto: string }[] = [
+  { categoria: 'camiseta', silueta: 'Camiseta', color: '#E4127B', texto: 'Mis 15' },
+  { categoria: 'taza', silueta: 'Taza', color: '#FFD400', texto: 'Primero café' },
+  { categoria: 'gorra', silueta: 'Gorra', color: '#1F7A4D', texto: 'El Sur' },
+  { categoria: 'afiche', silueta: 'Afiche', color: '#C8102E', texto: 'Gran apertura' },
+  { categoria: 'tarjeta', silueta: 'Tarjeta', color: '#1B2A5C', texto: 'Tu negocio' },
 ]
-
-/** Las tres tintas del logo entran desfasadas y se alinean, como al registrar una impresión. */
-function Prensa({ silueta, color, texto }: { silueta: Silueta; color: string; texto: string }) {
-  return (
-    <div className="relative mx-auto aspect-square w-full max-w-[34rem]">
-      {[['#ffdd00', -90, -50], ['#e4127b', 90, 50]].map(([tinta, x, y]) => (
-        <motion.div key={tinta} className="absolute inset-0 mix-blend-multiply dark:mix-blend-normal" aria-hidden
-          initial={{ x: Number(x), y: Number(y), opacity: 0.95 }} animate={{ x: Number(x) * 0.13, y: Number(y) * 0.2 }}
-          transition={{ duration: 1.1, ease: [0.2, 0.9, 0.25, 1], delay: 0.15 }}>
-          <Mockup silueta={silueta} color={String(tinta)} className="size-full" />
-        </motion.div>
-      ))}
-      <Mockup silueta={silueta} color={color} texto={texto} className="relative size-full" titulo={`${siluetas[silueta]} con el texto ${texto || 'vacío'}`} />
-    </div>
-  )
-}
+const nombresPortada = ['Camisetas y polos', 'Tazas', 'Gorras y bolsos', 'Afiches y banners', 'Tarjetas y stickers']
+const claves = [['camiseta', 'polo'], ['taza'], ['gorra'], ['afiche'], ['tarjeta']]
 
 export function Inicio() {
-  const { data: productos = [] } = useQuery(consultas.productos)
-  const [texto, setTexto] = useState('Da vida a tus ideas')
-  const [silueta, setSilueta] = useState<Silueta>('Camiseta')
-  const [color, setColor] = useState('#FFFFFF')
-  const elegido = productos.find((p) => p.silueta === silueta)
+  const { data: productos = [], isPending, error, refetch } = useQuery(consultas.productos)
+  const { data: tienda } = useQuery(consultas.tienda)
+  const { data: resenas = [] } = useQuery(consultas.resenasRecientes)
+  const [enviando, setEnviando] = useState(false)
+
+  const categoriaDe = (i: number) => productos.find((p) => claves[i].some((c) => p.nombre.toLowerCase().includes(c)))?.categoriaId
 
   return (
     <>
       <title>SurPrint: camisetas, tazas y afiches con tu diseño</title>
-      <section className="contenedor grid items-center gap-8 py-8 md:grid-cols-2 md:py-14 lg:gap-16">
-        <div className="md:order-2"><Prensa silueta={silueta} color={color} texto={texto} /></div>
+      <section id="bienvenida" className="contenedor grid items-center gap-9 pt-6 pb-16 md:grid-cols-2 md:gap-8 md:pb-20 lg:grid-cols-[1fr_40rem]">
         <div>
-          <h1 className="text-[clamp(2.4rem,6vw,4.5rem)]">Escríbelo y míralo impreso</h1>
-          <p className="mt-4 max-w-md text-lg text-suave">Prueba tu idea aquí mismo. Nosotros la imprimimos en Barahona, desde una sola pieza.</p>
-          <div className="mt-7 grid max-w-md gap-5">
-            <div>
-              <label htmlFor="idea" className="mb-1.5 block font-semibold">Tu texto</label>
-              <input id="idea" className="campo text-lg" maxLength={40} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Nombre, frase o marca" />
-            </div>
-            <fieldset>
-              <legend className="mb-2 font-semibold">Producto</legend>
-              <div className="flex flex-wrap gap-2">
-                {muestras.map((s) => (
-                  <label key={s} className="flex min-h-11 cursor-pointer items-center rounded-lg border-[1.5px] border-linea px-3.5 font-medium has-checked:border-accion has-checked:bg-accion has-checked:text-sobre-accion has-focus-visible:outline-3 has-focus-visible:outline-enlace">
-                    <input type="radio" name="muestra" className="sr-only" checked={s === silueta} onChange={() => setSilueta(s)} />{siluetas[s]}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-            <Colores colores={colores} valor={color} cambiar={setColor} nombre="color-portada" />
-            <BotonEnlace to={elegido ? `/producto/${elegido.id}` : '/catalogo'} state={{ texto, color }} className="justify-self-start text-lg">
-              Continuar con este diseño
-            </BotonEnlace>
+          <h1 className="text-[clamp(2.9rem,5.6vw,5rem)] leading-[1.04]">Bienvenidos a SurPrint</h1>
+          <p className="mt-6 max-w-[33rem] text-xl text-suave md:text-[1.375rem] md:leading-normal">
+            Somos el taller de Villa Jaragua que convierte tu diseño en camisetas, tazas, gorras y afiches. Tú traes la idea y nosotros la imprimimos.
+          </p>
+          <div className="mt-9 flex flex-wrap gap-3">
+            <BotonEnlace to="/catalogo" id="ver-productos" className="min-h-15 px-8 text-xl">Ver productos</BotonEnlace>
+            <Boton variante="suave" className="min-h-15 px-7 text-xl" onClick={() => setEnviando(true)}>Enviar mi diseño</Boton>
           </div>
         </div>
-      </section>
-
-      <section className="contenedor pt-10">
-        <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
-          <h2 className="text-3xl md:text-4xl">Elige qué imprimir</h2>
-          <BotonEnlace to="/catalogo" variante="borde">Ver todo el catálogo</BotonEnlace>
-        </div>
-        <Rejilla productos={productos.slice(0, 12)} />
-      </section>
-
-      <section className="mt-20 bg-amarillo py-14 text-marino">
-        <div className="contenedor">
-          <h2 className="mb-7 text-3xl md:text-4xl">Salidos de nuestro taller</h2>
-          <ul className="flex snap-x gap-4 overflow-x-auto pb-3" tabIndex={0} aria-label="Trabajos realizados">
-            {trabajos.map(([archivo, alt, pie]) => (
-              <li key={archivo} className="w-64 shrink-0 snap-start sm:w-72">
-                <img src={`/trabajos/${archivo}.webp`} alt={alt} loading="lazy" className="aspect-[4/5] w-full rounded-lg bg-white object-cover" />
-                <p className="mt-2 font-semibold">{pie}</p>
-              </li>
-            ))}
-          </ul>
+        <div className="relative h-[24rem] overflow-hidden rounded-[2rem] bg-cielo sm:h-[30rem] md:h-[min(43.75rem,calc(100dvh-8rem))] md:min-h-[32rem]">
+          <motion.picture initial={{ y: 60 }} animate={{ y: 0 }} transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }} className="absolute inset-x-0 bottom-0 flex h-[96%] justify-center">
+            <source media="(max-width: 767px)" srcSet="/bienvenida-movil.webp" />
+            <img src="/bienvenida.webp" alt="Joven sonriendo con camisa de mezclilla y camiseta de rayas" width={731} height={1200} fetchPriority="high" className="h-full w-auto max-w-none object-contain object-bottom" />
+          </motion.picture>
         </div>
       </section>
 
-      <section className="contenedor pt-20">
-        <h2 className="mb-8 text-3xl md:text-4xl">Tú apruebas antes de imprimir</h2>
-        <ol className="grid gap-8 md:grid-cols-3">
+      <section className="contenedor pb-20">
+        <h2 className="mb-8 text-4xl md:text-5xl">¿Qué quieres personalizar?</h2>
+        <ul className="grid grid-cols-2 gap-4 md:grid-cols-6 md:gap-6">
+          {portadas.map((p, i) => (
+            <li key={p.categoria} className={i < 2 ? 'max-md:first:col-span-2 md:col-span-3' : i === 2 ? 'md:col-span-2' : 'md:col-span-2'}>
+              <Link to={`/catalogo${categoriaDe(i) ? `?categoria=${categoriaDe(i)}` : ''}`} className={`group relative flex h-full overflow-hidden rounded-3xl bg-hoja transition-colors hover:bg-cielo ${i < 2 ? 'min-h-52 items-end md:min-h-72' : 'min-h-52 items-end md:min-h-64'}`}>
+                <Mockup silueta={p.silueta} color={p.color} texto={p.texto} className={`absolute transition-transform duration-500 ease-out group-hover:scale-106 group-hover:-rotate-3 ${i === 0 ? 'top-0 right-0 h-full md:right-4 md:h-[108%]' : i === 1 ? 'top-0 right-0 left-0 mx-auto h-[70%] md:right-6 md:left-auto md:h-[108%]' : 'top-0 right-0 left-0 mx-auto h-[66%] md:h-[74%]'}`} />
+                <span className={`relative p-5 text-xl font-bold md:p-7 ${i === 0 ? 'max-md:max-w-36' : ''} ${i < 2 ? 'md:max-w-[12rem] md:text-3xl md:leading-tight' : 'md:text-2xl'}`}>{nombresPortada[i]}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <Carrusel />
+
+      <section className="contenedor py-20">
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+          <h2 className="text-4xl md:text-5xl">Elige tu producto</h2>
+          <BotonEnlace to="/catalogo" variante="borde">{productos.length ? `Ver los ${productos.length} productos` : 'Ver el catálogo'}</BotonEnlace>
+        </div>
+        {isPending ? <RejillaCargando cantidad={8} /> : error ? <FalloDeCarga error={error} reintentar={refetch} /> : <Rejilla productos={productos.slice(0, 8)} />}
+      </section>
+
+      <Ideas />
+
+      <section id="como-funciona" className="contenedor grid gap-12 py-20 lg:grid-cols-[1fr_1.35fr] lg:gap-20">
+        <div>
+          <h2 className="text-4xl md:text-5xl">Trae tu diseño, nosotros lo imprimimos</h2>
+          <p className="mt-4 max-w-md text-lg text-suave">Sirve una foto, un logo o una captura. Si hay que ajustarlo, el taller te avisa antes de empezar.</p>
+          <Boton className="mt-7 text-lg" onClick={() => setEnviando(true)}><ImagePlus className="size-5" aria-hidden />Enviar mi diseño</Boton>
+        </div>
+        <ol className="grid">
           {[
-            ['Personaliza', 'Elige producto, color y técnica. Añade tu texto o sube tu arte.'],
-            ['Aprueba el boceto', 'Lo ves en tu cuenta y pides los cambios que necesites.'],
-            ['Sigue tu pedido', 'Miras cada etapa en línea y recibes la factura por WhatsApp.'],
+            ['Envía tu diseño', 'Súbelo desde la web y elige el producto, el color y la medida, o mándalo por WhatsApp.'],
+            ['Aprueba el boceto', 'Te mostramos cómo quedará. Pide los cambios que necesites.'],
+            ['Lo imprimimos', 'Producimos tu pedido solo cuando dices que sí.'],
+            ['Recíbelo', 'Sigue cada etapa en tu cuenta y recibe la factura por WhatsApp.'],
           ].map(([titulo, detalle], i) => (
-            <li key={titulo} className="border-t-4 pt-4" style={{ borderColor: ['#ffdd00', '#e4127b', 'var(--accion)'][i] }}>
-              <h3 className="text-xl">{i + 1}. {titulo}</h3>
-              <p className="mt-1.5 text-suave">{detalle}</p>
+            <li key={titulo} className="relative flex gap-5 pb-9 last:pb-0 not-last:before:absolute not-last:before:top-12 not-last:before:bottom-0 not-last:before:left-6 not-last:before:w-0.5 not-last:before:-translate-x-1/2 not-last:before:bg-linea">
+              <span className="grid size-12 shrink-0 place-items-center rounded-full bg-accion text-xl font-extrabold text-sobre-accion" aria-hidden>{i + 1}</span>
+              <div className="pt-1.5"><h3 className="text-2xl">{titulo}</h3><p className="mt-1 text-lg text-suave">{detalle}</p></div>
             </li>
           ))}
         </ol>
       </section>
+
+      {resenas.length > 0 && (
+        <section className="contenedor pb-20">
+          <h2 className="mb-8 text-4xl md:text-5xl">Lo que dicen los clientes</h2>
+          <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {resenas.slice(0, 6).map((r) => <li key={r.id}><TarjetaResena resena={r} conProducto /></li>)}
+          </ul>
+        </section>
+      )}
+
+      <section id="ubicacion" className="contenedor pb-20">
+        <div className="grid overflow-hidden rounded-[2rem] bg-hoja lg:grid-cols-[1fr_1.5fr]">
+          <div className="flex flex-col items-start justify-center gap-5 p-7 sm:p-10 lg:p-14">
+            <h2 className="text-4xl md:text-5xl">Dónde estamos</h2>
+            <p className="text-lg text-suave">Estamos en {tienda?.ciudad ?? 'Villa Jaragua'}. Escríbenos antes de venir y te esperamos.</p>
+            {tienda && (
+              <div className="flex flex-wrap gap-3">
+                <a href={tienda.mapaUrl} target="_blank" rel="noreferrer" className={claseBoton()}><MapPin className="size-5" aria-hidden />Cómo llegar</a>
+                <a href={tienda.enlaceWhatsapp} target="_blank" rel="noreferrer" className={claseBoton('whatsapp')}><MessageCircle className="size-5" aria-hidden />WhatsApp</a>
+              </div>
+            )}
+          </div>
+          <iframe title="Mapa con la ubicación de SurPrint en Villa Jaragua" loading="lazy" referrerPolicy="no-referrer" className="h-80 w-full border-0 lg:h-[28rem]"
+            src="https://www.google.com/maps?q=18.50166505,-71.48854765&z=16&hl=es&output=embed" />
+        </div>
+      </section>
+
+      <EnviarDiseno abierto={enviando} cerrar={() => setEnviando(false)} />
     </>
   )
 }

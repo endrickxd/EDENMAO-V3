@@ -366,3 +366,9 @@ src/Surprint.Api/App_Data/
 src/Surprint.Api/wwwroot/
 node_modules/
 web/dist/
+
+.claude/
+.impeccable/config.local.json
+.impeccable/questions/
+.impeccable/review/
+.impeccable/mocks/

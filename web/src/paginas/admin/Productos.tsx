@@ -49,21 +49,20 @@ export default function AdminProductos() {
         <h1 className="text-4xl">Productos</h1>
         <Boton onClick={() => setEditando('nuevo')}><Plus className="size-5" aria-hidden />Añadir producto</Boton>
       </div>
-      <ul className="divide-y divide-linea rounded-xl bg-hoja">
+      <ul className="divide-y divide-linea rounded-2xl bg-hoja px-2">
         {data.map((p) => (
           <li key={p.id} className="flex items-center gap-4 p-3 sm:p-4">
-            {p.imagenUrl ? <img src={p.imagenUrl} alt="" className="size-14 rounded-lg object-cover" /> : <Mockup silueta={p.silueta} color={p.colores[0]} className="size-14 shrink-0 rounded-lg bg-linea/70 p-1" />}
+            {p.imagenUrl ? <img src={p.imagenUrl} alt="" className="size-14 rounded-lg object-cover" /> : <Mockup silueta={p.silueta} color={p.colores[0]} className="size-14 shrink-0 rounded-lg bg-cielo p-1" />}
             <div className="min-w-0 flex-1">
               <strong className="block">{p.nombre}</strong>
               <span className="text-sm text-suave">{p.categoria}, {dinero(p.precio)}, <span className={p.stock <= 10 ? 'font-semibold text-peligro' : ''}>{p.stock} en stock</span></span>
             </div>
-            <button type="button" aria-label={`Editar ${p.nombre}`} onClick={() => setEditando(p)} className="grid size-11 place-items-center rounded-lg hover:bg-linea/60"><Pencil className="size-5" /></button>
+            <button type="button" aria-label={`Editar ${p.nombre}`} onClick={() => setEditando(p)} className="grid size-11 place-items-center rounded-lg hover:bg-cielo"><Pencil className="size-5" /></button>
             <button type="button" aria-label={`Eliminar ${p.nombre}`} onClick={() => setBorrando(p)} className="grid size-11 place-items-center rounded-lg text-peligro hover:bg-peligro/10"><Trash2 className="size-5" /></button>
           </li>
         ))}
       </ul>
       <Dialogo abierto={editando !== null} cerrar={() => setEditando(null)} titulo={editando === 'nuevo' ? 'Añadir producto' : 'Editar producto'}>
-        {/* El select necesita sus opciones al montarse para mostrar la categoría actual. */}
         {categorias && <Formulario categorias={categorias} producto={editando === 'nuevo' ? null : editando} listo={() => { setEditando(null); refrescar() }} />}
       </Dialogo>
       <Dialogo abierto={borrando !== null} cerrar={() => setBorrando(null)} titulo={`¿Eliminar ${borrando?.nombre}?`}>
@@ -144,7 +143,7 @@ function Formulario({ producto: p, categorias, listo }: { producto: Producto | n
         <div className="grid sm:grid-cols-2">
           {tecnicas.map((t) => (
             <label key={t.id} className="flex min-h-11 cursor-pointer items-center gap-2.5">
-              <input type="checkbox" className="size-5 accent-azul" checked={elegidas.includes(t.id)} onChange={(e) => setElegidas(e.target.checked ? [...elegidas, t.id] : elegidas.filter((x) => x !== t.id))} />
+              <input type="checkbox" className="size-5 accent-accion" checked={elegidas.includes(t.id)} onChange={(e) => setElegidas(e.target.checked ? [...elegidas, t.id] : elegidas.filter((x) => x !== t.id))} />
               {t.nombre} (+ {dinero(t.precio)})
             </label>
           ))}

@@ -8,6 +8,7 @@ export interface Articulo {
 }
 
 const LLAVE = 'carrito'
+const LLAVE_SOLICITUD = 'solicitud'
 const oyentes = new Set<() => void>()
 let articulos: Articulo[] = leer()
 
@@ -23,6 +24,7 @@ function leer(): Articulo[] {
 function cambiar(nuevos: Articulo[]) {
   articulos = nuevos
   localStorage.setItem(LLAVE, JSON.stringify(nuevos))
+  localStorage.removeItem(LLAVE_SOLICITUD)
   oyentes.forEach((f) => f())
 }
 
@@ -33,7 +35,16 @@ if (typeof window !== 'undefined')
     oyentes.forEach((f) => f())
   })
 
+const nuevaClave = () =>
+  '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) =>
+    (Number(c) ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (Number(c) / 4)))).toString(16))
+
 export const carrito = {
+  claveSolicitud() {
+    const clave = localStorage.getItem(LLAVE_SOLICITUD) ?? nuevaClave()
+    localStorage.setItem(LLAVE_SOLICITUD, clave)
+    return clave
+  },
   leer: () => articulos,
   agregar(nuevo: Omit<Articulo, 'clave'>) {
     const clave = [nuevo.productoId, nuevo.tecnicaId, nuevo.color, nuevo.medida, nuevo.texto, nuevo.disenoUrl].join('|')

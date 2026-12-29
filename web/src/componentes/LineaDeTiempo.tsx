@@ -5,7 +5,6 @@ import { estados, pasos, type Pedido } from '../lib/tipos'
 
 export function LineaDeTiempo({ pedido }: { pedido: Pedido }) {
   const cancelado = pedido.estado === 'Cancelado'
-  // En un pedido cancelado se muestra hasta dónde llegó.
   const alcanzado = cancelado ? pedido.historial.at(-2)?.estado : pedido.estado
   const actual = pasos.indexOf(alcanzado ?? 'Recibido')
   const visibles = cancelado ? pasos.slice(0, actual + 1) : pasos

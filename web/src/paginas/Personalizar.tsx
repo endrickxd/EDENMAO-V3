@@ -1,10 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
 import { ImagePlus, Minus, Plus, X } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { useLocation, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { Colores } from '../componentes/Colores'
+import { Estrellas } from '../componentes/Estrellas'
+import { DialogoAcceso } from '../componentes/FormularioAcceso'
 import { Mockup } from '../componentes/Mockup'
+import { Resenas } from '../componentes/Resenas'
 import { Rejilla } from '../componentes/TarjetaProducto'
 import { Aviso, Boton, BotonEnlace, Cargando, FalloDeCarga } from '../componentes/ui'
 import { avisar, subirImagen } from '../lib/api'
@@ -25,6 +28,7 @@ export function Personalizar() {
     <div className="contenedor py-8">
       <title>{`${producto.nombre} | SurPrint`}</title>
       <Editor key={producto.id} producto={producto} />
+      <Resenas productoId={producto.id} producto={producto.nombre} />
       {otros.length > 0 && (
         <section className="mt-20">
           <h2 className="mb-6 text-2xl">Más en {producto.categoria.toLowerCase()}</h2>
@@ -35,17 +39,18 @@ export function Personalizar() {
   )
 }
 
-const opcion = 'cursor-pointer rounded-lg border-[1.5px] border-linea has-checked:border-accion has-checked:ring-1 has-checked:ring-accion has-focus-visible:outline-3 has-focus-visible:outline-enlace'
+const opcion = 'cursor-pointer rounded-xl border-[1.5px] border-linea has-checked:border-accion has-checked:ring-1 has-checked:ring-accion has-focus-visible:outline-3 has-focus-visible:outline-enlace'
 
 function Editor({ producto: p }: { producto: Producto }) {
   const { usuario } = useSesion()
   const navegar = useNavigate()
-  const { state, pathname } = useLocation()
+  const { state } = useLocation()
   const [color, setColor] = useState<string>(p.colores.find((c) => c.toUpperCase() === state?.color) ?? p.colores[0])
   const [medida, setMedida] = useState<string | null>(null)
   const [tecnicaId, setTecnicaId] = useState<number | null>(p.tecnicas[0]?.id ?? null)
   const [texto, setTexto] = useState<string>(state?.texto ?? '')
-  const [diseno, setDiseno] = useState<string | null>(null)
+  const [diseno, setDiseno] = useState<string | null>(usuario ? (state?.diseno ?? null) : null)
+  const [acceso, setAcceso] = useState(false)
   const [cantidad, setCantidad] = useState(1)
   const [subiendo, setSubiendo] = useState(false)
   const [faltaMedida, setFaltaMedida] = useState(false)
@@ -82,7 +87,7 @@ function Editor({ producto: p }: { producto: Producto }) {
   return (
     <div className="grid gap-8 md:grid-cols-2 lg:gap-14">
       <div className="z-10 md:sticky md:top-24 md:self-start">
-        <div className="mx-auto grid aspect-square max-h-[45dvh] w-full place-items-center rounded-2xl bg-linea/70 md:max-h-none dark:bg-hoja">
+        <div className="mx-auto grid aspect-square max-h-[45dvh] w-full place-items-center rounded-[2rem] bg-cielo md:max-h-none">
           <Mockup silueta={p.silueta} color={color} texto={texto} imagen={diseno} className="h-full max-h-[45dvh] w-full p-[8%] md:max-h-none" titulo={`Vista previa de ${p.nombre}`} />
         </div>
         <p className="mt-3 text-sm text-suave">Vista orientativa. Antes de imprimir te enviamos un boceto para que lo apruebes.</p>
@@ -91,7 +96,10 @@ function Editor({ producto: p }: { producto: Producto }) {
 
       <div className="grid content-start gap-7">
         <div>
-          <h1 className="text-3xl md:text-4xl">{p.nombre}</h1>
+          <h1 className="text-4xl md:text-5xl">{p.nombre}</h1>
+          {p.calificacion !== null && (
+            <a href="#resenas" className="mt-3 inline-flex items-center gap-2 font-medium hover:underline"><Estrellas valor={p.calificacion} />{p.cantidadResenas} {p.cantidadResenas === 1 ? 'reseña' : 'reseñas'}</a>
+          )}
           <p className="mt-2 text-lg text-suave">{p.descripcion}</p>
         </div>
 
@@ -116,7 +124,7 @@ function Editor({ producto: p }: { producto: Producto }) {
             <legend className="mb-2 font-semibold">Técnica</legend>
             <div className="grid gap-2">
               {p.tecnicas.map((t) => (
-                <label key={t.id} className={`${opcion} flex items-start justify-between gap-4 bg-hoja p-3.5`}>
+                <label key={t.id} className={`${opcion} flex items-start justify-between gap-4 p-3.5`}>
                   <input type="radio" name="tecnica" className="sr-only" checked={t.id === tecnicaId} onChange={() => setTecnicaId(t.id)} />
                   <span><span className="font-semibold">{t.nombre}</span><span className="block text-sm text-suave">{t.descripcion}</span></span>
                   <span className="font-medium whitespace-nowrap">{t.precio > 0 ? `+ ${dinero(t.precio)}` : 'Incluida'}</span>
@@ -134,7 +142,7 @@ function Editor({ producto: p }: { producto: Producto }) {
         <div>
           <p className="mb-1.5 font-semibold">Tu diseño</p>
           {!usuario ? (
-            <p className="text-suave"><Link to="/entrar" state={{ volver: pathname }} className="font-semibold text-enlace underline">Entra a tu cuenta</Link> para subir una imagen.</p>
+            <Boton variante="suave" className="w-full" onClick={() => setAcceso(true)}><ImagePlus className="size-5" aria-hidden />Subir mi diseño</Boton>
           ) : diseno ? (
             <div className="flex items-center gap-3">
               <img src={diseno} alt="Diseño subido" className="size-14 rounded-lg border border-linea bg-white object-contain" />
@@ -147,6 +155,8 @@ function Editor({ producto: p }: { producto: Producto }) {
             </label>
           )}
         </div>
+
+        <DialogoAcceso abierto={acceso && !usuario} cerrar={() => setAcceso(false)} motivo="Guardamos tu imagen en tu cuenta para que el taller la use." />
 
         <div className="flex flex-wrap items-center gap-4 border-t border-linea pt-6">
           <Cantidad valor={cantidad} maximo={maximo} cambiar={setCantidad} />
@@ -167,7 +177,7 @@ export function Cantidad({ valor, maximo = 1000, cambiar }: { valor: number; max
   const fijar = (n: number) => cambiar(Math.max(1, Math.min(Math.max(1, maximo), Math.trunc(n) || 1)))
   const boton = 'grid size-11 place-items-center disabled:opacity-35'
   return (
-    <div className="inline-flex items-center rounded-lg border-[1.5px] border-linea bg-hoja">
+    <div className="inline-flex items-center rounded-xl border-[1.5px] border-linea bg-papel">
       <button type="button" className={boton} aria-label="Quitar uno" disabled={valor <= 1} onClick={() => fijar(valor - 1)}><Minus className="size-4" /></button>
       <input inputMode="numeric" aria-label="Cantidad" className="h-11 w-12 bg-transparent text-center font-semibold" value={valor} onChange={(e) => fijar(Number(e.target.value.replace(/\D/g, '')))} />
       <button type="button" className={boton} aria-label="Añadir uno" disabled={valor >= maximo} onClick={() => fijar(valor + 1)}><Plus className="size-4" /></button>

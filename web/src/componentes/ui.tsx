@@ -1,13 +1,14 @@
-import { LoaderCircle, UserRound } from 'lucide-react'
+import { LoaderCircle, UserRound, X } from 'lucide-react'
 import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { Link, type LinkProps } from 'react-router'
 import { estados, type Estado } from '../lib/tipos'
 
 const base =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-5 text-center font-semibold transition active:translate-y-px disabled:opacity-55'
+  'inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 text-center font-semibold transition active:translate-y-px disabled:opacity-55'
 const variantes = {
-  principal: 'bg-accion text-sobre-accion hover:brightness-110',
-  borde: 'border-[1.5px] border-tinta/25 hover:border-tinta',
+  principal: 'bg-accion text-sobre-accion hover:bg-accion-fuerte',
+  suave: 'bg-cielo text-tinta hover:bg-accion hover:text-sobre-accion',
+  borde: 'border-[1.5px] border-tinta/30 hover:border-tinta',
   whatsapp: 'bg-[#0b6b3a] text-white hover:brightness-110',
   peligro: 'text-peligro hover:bg-peligro/10',
 }
@@ -41,7 +42,6 @@ export function Campo({ id, etiqueta, error, ayuda, children, className }:
   )
 }
 
-/** Atributos que conectan un campo con su etiqueta y su mensaje de error. */
 export const atributos = (id: string, error?: string) => ({
   id, className: 'campo', 'aria-invalid': !!error, 'aria-describedby': `${id}-nota`,
 })
@@ -53,7 +53,7 @@ export function Avatar({ foto, nombre, className = 'size-10' }: { foto: string |
 }
 
 const tintas: Record<Estado, string> = {
-  Recibido: 'bg-linea text-tinta',
+  Recibido: 'bg-cielo text-tinta',
   EnDiseno: 'bg-azul text-white',
   EsperandoAprobacion: 'bg-amarillo text-marino',
   EnProduccion: 'bg-[#c70f6a] text-white',
@@ -86,20 +86,28 @@ export const FalloDeCarga = ({ error, reintentar }: { error: Error; reintentar: 
   <Aviso titulo="No pudimos cargar esto" accion={<Boton onClick={reintentar}>Reintentar</Boton>}>{error.message}</Aviso>
 )
 
-export function Dialogo({ abierto, cerrar, titulo, children }:
-  { abierto: boolean; cerrar: () => void; titulo: string; children: ReactNode }) {
+export function Dialogo({ abierto, cerrar, titulo, ancho = 'w-[min(38rem,calc(100%-1.5rem))]', children }:
+  { abierto: boolean; cerrar: () => void; titulo: string; ancho?: string; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
-    if (abierto) ref.current?.showModal()
-    else ref.current?.close()
+    if (abierto && !ref.current?.open) ref.current?.showModal()
+    else if (!abierto) ref.current?.close()
   }, [abierto])
   return (
     <dialog
       ref={ref} onClose={cerrar} aria-label={titulo}
       onClick={(e) => e.target === ref.current && cerrar()}
-      className="m-auto max-h-[90dvh] w-[min(38rem,calc(100%-1.5rem))] rounded-2xl bg-hoja p-0 text-tinta backdrop:bg-marino/70"
+      className={`m-auto max-h-[92dvh] ${ancho} rounded-3xl bg-papel p-0 text-tinta`}
     >
-      {abierto && <div className="p-5 sm:p-7"><h2 className="mb-5 text-2xl">{titulo}</h2>{children}</div>}
+      {abierto && (
+        <div className="p-5 sm:p-8">
+          <div className="mb-5 flex items-start justify-between gap-4">
+            <h2 className="pt-1.5 text-2xl sm:text-3xl">{titulo}</h2>
+            <button type="button" onClick={cerrar} aria-label="Cerrar" className="-mt-1 -mr-2 grid size-11 shrink-0 place-items-center rounded-full hover:bg-hoja"><X className="size-6" /></button>
+          </div>
+          {children}
+        </div>
+      )}
     </dialog>
   )
 }

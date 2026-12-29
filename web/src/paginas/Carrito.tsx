@@ -1,21 +1,21 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Trash2 } from 'lucide-react'
+import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { z } from 'zod'
+import { DialogoAcceso } from '../componentes/FormularioAcceso'
 import { Mockup } from '../componentes/Mockup'
 import { atributos, Aviso, Boton, BotonEnlace, Campo } from '../componentes/ui'
 import { api, repartirErrores } from '../lib/api'
 import { carrito, totales, useCarrito } from '../lib/carrito'
 import { consultas, useSesion } from '../lib/datos'
 import { dinero, nombreColor } from '../lib/formato'
+import { reglaTelefono } from '../lib/reglas'
 import type { Pedido, Usuario } from '../lib/tipos'
 import { Cantidad } from './Personalizar'
-
-export const reglaTelefono = z.string().trim().regex(/^\+?[0-9][0-9\s\-()]{8,18}$/, 'Escribe un teléfono válido, por ejemplo 809-555-0101.')
-  .refine((t) => t.replace(/\D/g, '').length >= 10, 'El teléfono debe tener al menos 10 dígitos.')
 
 const esquema = z.object({
   telefono: reglaTelefono,
@@ -25,6 +25,7 @@ const esquema = z.object({
 
 export function Carrito() {
   const articulos = useCarrito()
+  const [acceso, setAcceso] = useState(false)
   const { usuario } = useSesion()
   const { data: tienda } = useQuery(consultas.tienda)
   const porcentaje = tienda?.porcentajeItbis ?? 18
@@ -40,15 +41,15 @@ export function Carrito() {
   return (
     <div className="contenedor py-10">
       <title>Carrito | SurPrint</title>
-      <h1 className="mb-8 text-4xl">Tu carrito</h1>
+      <h1 className="mb-8 text-4xl md:text-5xl">Tu carrito</h1>
       <div className="grid gap-10 lg:grid-cols-[1fr_24rem]">
         <ul className="divide-y divide-linea border-y border-linea">
           {articulos.map((a) => (
             <li key={a.clave} className="flex gap-4 py-5">
-              <Mockup silueta={a.silueta} color={a.color} texto={a.texto} imagen={a.disenoUrl} className="size-24 shrink-0 rounded-lg bg-linea/70 p-2 sm:size-32 dark:bg-hoja" />
+              <Mockup silueta={a.silueta} color={a.color} texto={a.texto} imagen={a.disenoUrl} className="size-24 shrink-0 rounded-lg bg-cielo p-2 sm:size-32" />
               <div className="flex min-w-0 flex-1 flex-col gap-2">
                 <div className="flex flex-wrap justify-between gap-x-4">
-                  <h2 className="text-lg [font-stretch:100%]">{a.nombre}</h2>
+                  <h2 className="text-lg">{a.nombre}</h2>
                   <p className="font-bold">{dinero(a.precio * a.cantidad)}</p>
                 </div>
                 <p className="text-sm break-words text-suave">
@@ -64,7 +65,7 @@ export function Carrito() {
             </li>
           ))}
         </ul>
-        <aside className="self-start rounded-2xl bg-hoja p-5 sm:p-6 lg:sticky lg:top-24">
+        <aside className="self-start rounded-3xl bg-hoja p-5 sm:p-7 lg:sticky lg:top-24">
           <dl className="mb-6 grid grid-cols-2 gap-y-1.5 [&_dd]:text-right">
             <dt className="text-suave">Subtotal</dt><dd>{dinero(subtotal)}</dd>
             <dt className="text-suave">ITBIS ({porcentaje} %)</dt><dd>{dinero(itbis)}</dd>
@@ -72,9 +73,10 @@ export function Carrito() {
           </dl>
           {usuario
             ? <Entrega usuario={usuario} />
-            : <BotonEnlace to="/entrar" state={{ volver: '/carrito' }} className="w-full">Entrar para hacer el pedido</BotonEnlace>}
+            : <Boton onClick={() => setAcceso(true)} className="w-full">Entrar para hacer el pedido</Boton>}
         </aside>
       </div>
+      <DialogoAcceso abierto={acceso && !usuario} cerrar={() => setAcceso(false)} motivo="Tu carrito se queda como está." />
     </div>
   )
 }
@@ -91,6 +93,7 @@ function Entrega({ usuario }: { usuario: Usuario }) {
     try {
       const pedido = await api<Pedido>('/pedidos', 'POST', {
         ...datos,
+        claveSolicitud: carrito.claveSolicitud(),
         lineas: carrito.leer().map(({ productoId, tecnicaId, cantidad, color, medida, texto, disenoUrl }) =>
           ({ productoId, tecnicaId, cantidad, color, medida, texto, disenoUrl })),
       })
@@ -111,10 +114,10 @@ function Entrega({ usuario }: { usuario: Usuario }) {
         <input {...atributos('telefono', errors.telefono?.message)} type="tel" autoComplete="tel" {...register('telefono')} />
       </Campo>
       <Campo id="direccion" etiqueta="Dirección de entrega" error={errors.direccion?.message}>
-        <input {...atributos('direccion', errors.direccion?.message)} autoComplete="street-address" {...register('direccion')} />
+        <input {...atributos('direccion', errors.direccion?.message)} autoComplete="street-address" maxLength={200} {...register('direccion')} />
       </Campo>
       <Campo id="notas" etiqueta="Notas para el taller (opcional)" error={errors.notas?.message}>
-        <textarea {...atributos('notas', errors.notas?.message)} rows={3} {...register('notas')} />
+        <textarea {...atributos('notas', errors.notas?.message)} rows={3} maxLength={500} {...register('notas')} />
       </Campo>
       <Boton type="submit" cargando={isSubmitting} className="text-lg">Hacer pedido</Boton>
       <p className="text-sm text-suave">El pago se coordina con la tienda. No imprimimos nada hasta que apruebes el boceto.</p>

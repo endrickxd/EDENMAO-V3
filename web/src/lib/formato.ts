@@ -14,13 +14,11 @@ const nombres: Record<string, string> = {
 }
 export const nombreColor = (hex: string) => nombres[hex.toUpperCase()] ?? hex
 
-/** Indica si sobre este color se lee mejor una tinta oscura. */
 export function esClaro(hex: string) {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
   return r * 0.299 + g * 0.587 + b * 0.114 > 150
 }
 
-/** Reparte el texto en renglones y calcula el tamaño de letra que llena el área de impresión. */
 export function ajustarTexto(texto: string, ancho: number, alto: number) {
   const palabras = texto.trim().split(/\s+/).filter(Boolean)
   if (palabras.length === 0) return { renglones: [], cuerpo: 0 }
