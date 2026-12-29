@@ -43,3 +43,23 @@ Taller en Villa Jaragua, provincia Bahoruco, República Dominicana (18.501665, -
 
 ## Accessibility & Inclusion
 Modo claro y oscuro, español dominicano claro, movimiento reducido respetado.
+
+## Créditos de las fotos de producto
+
+Fotos de archivo de Unsplash con licencia de uso comercial, recortadas y teñidas. Se pueden sustituir por fotos propias del taller.
+
+| Foto | Autor |
+| --- | --- |
+| `camiseta` | [mockupbee](https://unsplash.com/photos/4rUYuwJ2vGw) |
+| `deportiva` | [Anomaly](https://unsplash.com/photos/WWesmHEgXDs) |
+| `infantil` | [Haryo Setyadi](https://unsplash.com/photos/acn5ERAeSb4) |
+| `polo` | [Mediamodifier](https://unsplash.com/photos/F5i3PZXYkvY) |
+| `taza` | [Mediamodifier](https://unsplash.com/photos/xf38DdLyBvI) |
+| `tazaalta` | [Annebell Dogger](https://unsplash.com/photos/TqN_EH9tIm4) |
+| `magica` | [Matt Hoffman](https://unsplash.com/photos/PZkzQBMePL4) |
+| `gorra` | [personalgraphic.com](https://unsplash.com/photos/ozdzzeBu4Go) |
+| `bolso` | [Brando Makes Branding](https://unsplash.com/photos/smTDI-z1rlY) |
+| `afiche` | [Angèle Kamp](https://unsplash.com/photos/Ps0r8xOpnKI) |
+| `banner` | [akhmad jazuli](https://unsplash.com/photos/2ngoMH_6ec4) |
+| `sticker` | [mockupbee](https://unsplash.com/photos/hAlBwEdhvwQ) |
+| `tarjeta` | [grey wight](https://unsplash.com/photos/YREw6bUXAT8) |

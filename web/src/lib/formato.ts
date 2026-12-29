@@ -14,9 +14,9 @@ const nombres: Record<string, string> = {
 }
 export const nombreColor = (hex: string) => nombres[hex.toUpperCase()] ?? hex
 
-export function esClaro(hex: string) {
+export function luminosidad(hex: string) {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
-  return r * 0.299 + g * 0.587 + b * 0.114 > 150
+  return r * 0.299 + g * 0.587 + b * 0.114
 }
 
 export function ajustarTexto(texto: string, ancho: number, alto: number) {

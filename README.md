@@ -1,80 +1,55 @@
 # SurPrint
 
-Tienda de productos personalizados: el cliente diseña una camiseta, una taza o un afiche, hace el pedido, aprueba el boceto y sigue cada etapa hasta la entrega.
+Tienda en línea de un taller de personalización de Villa Jaragua, República Dominicana.
 
-Nació como proyecto universitario (EDENMAO) para practicar arquitectura limpia. La versión original en Blazor sigue en el historial de Git.
+## Cómo nace
 
-## Arrancar
+Empezó como EDENMAO, un proyecto universitario hecho con Blazor para practicar arquitectura limpia. Con el tiempo se retomó para darle un uso real: ser la tienda de SurPrint, un taller que imprime camisetas, tazas, gorras, afiches y tarjetas con el diseño de cada cliente. El backend y el sitio se rehicieron, y los commits originales siguen en el historial.
 
-Necesitas .NET 10, Node 22 o superior y SQL Server Express (`.\SQLEXPRESS`).
+## Qué hace
 
-```powershell
-# Terminal 1: API en http://localhost:5179 (crea la base SurprintDb y los datos de ejemplo)
-dotnet run --project src/Surprint.Api
+**El cliente**
 
-# Terminal 2: sitio en http://localhost:5173
-cd web
-npm install
-npm run dev
+- Elige un producto, le pone su texto o su imagen y ve cómo queda.
+- Hace el pedido, aprueba el boceto o pide cambios, y sigue cada etapa hasta la entrega.
+- Recibe la factura en PDF y puede compartirla por WhatsApp.
+- Deja reseñas, edita su perfil y recupera su contraseña por correo.
+
+**El administrador**
+
+- Mueve los pedidos de una etapa a otra y envía los bocetos.
+- Gestiona productos, categorías y clientes.
+- Consulta las ventas del mes y los productos con poco stock.
+
+## Stack
+
+| Parte | Tecnologías |
+| --- | --- |
+| Backend | .NET 10, ASP.NET Core Minimal APIs, Entity Framework Core 10, SQL Server |
+| Validación y servicios | FluentValidation, QuestPDF (facturas), MailKit (correos), Serilog (registros) |
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS 4 |
+| Datos y formularios | TanStack Query, React Hook Form, Zod |
+| Animaciones | Motion |
+| Pruebas | xUnit, Vitest |
+
+## Arquitectura
+
+El backend sigue la arquitectura limpia: cada capa solo conoce a las que tiene más adentro, y el dominio no depende de ninguna.
+
+```mermaid
+flowchart LR
+    Web[web<br/>React] -->|HTTP| Api
+    Api --> Infrastructure
+    Api --> Application
+    Infrastructure --> Application
+    Application --> Domain
 ```
 
-La documentación de la API está en http://localhost:5179/api/docs.
-
-### Cuentas de ejemplo
-
-Solo existen en desarrollo. Todas usan la contraseña `Surprint2026`.
-
-| Correo | Rol |
+| Capa | Responsabilidad |
 | --- | --- |
-| admin@surprint.test | Administrador |
-| edward@surprint.test | Cliente |
-| masuel@surprint.test | Cliente |
-| endrick@surprint.test | Cliente |
-
-## Estructura
-
-| Carpeta | Contenido |
-| --- | --- |
-| `src/Surprint.Domain` | Entidades y reglas: estados del pedido, ITBIS, stock |
-| `src/Surprint.Application` | Casos de uso, validaciones e interfaces |
-| `src/Surprint.Infrastructure` | EF Core, contraseñas, imágenes y factura en PDF |
-| `src/Surprint.Api` | Endpoints, sesión y manejo de errores |
-| `web` | React, TypeScript y Tailwind |
-| `tests` | Pruebas de dominio y de la API completa |
-
-Las dependencias apuntan hacia adentro: Api → Infrastructure → Application → Domain.
-
-## Estados del pedido
-
-Recibido → En diseño → Por aprobar → En producción → Listo → Entregado
-
-En "Por aprobar" solo el cliente puede continuar: aprueba el boceto o pide cambios, y el pedido vuelve a diseño. Se puede cancelar hasta antes de producir.
-
-## Seguridad y datos
-
-- Tras 5 contraseñas incorrectas la cuenta se bloquea 15 minutos. Además, cada dirección IP puede hacer 10 intentos por minuto.
-- Cada compra lleva una clave de solicitud única: repetir el envío devuelve el mismo pedido y la misma factura.
-- Un cliente registrado puede dejar una reseña por producto. "Compra verificada" aparece si ya recibió un pedido con ese producto.
-
-## Diseño
-
-`PRODUCT.md` describe el negocio y `DESIGN.md` los colores, la letra y los componentes. La foto de portada está en `web/public/bienvenida.webp` y `bienvenida-movil.webp`; los trabajos del carrusel, en `web/public/trabajos` y `web/src/componentes/Carrusel.tsx`.
-
-## Pruebas
-
-```powershell
-dotnet test
-cd web; npm test
-```
-
-## Publicar
-
-`npm run build` deja el sitio dentro de `src/Surprint.Api/wwwroot`, y la API lo sirve. Fuera de desarrollo:
-
-- Configura `ConnectionStrings__Surprint` y `Tienda__UrlPublica` (la dirección real, para los enlaces de factura).
-- Aplica la base con `dotnet ef database update -p src/Surprint.Infrastructure -s src/Surprint.Api`.
-- Crea el primer administrador registrándote y cambiando su `Rol` a `Administrador` en la tabla `Usuarios`.
-- Usa HTTPS: la cookie de sesión lo exige.
-- Guarda la carpeta `App_Data/uploads` en un disco persistente.
-
-El WhatsApp, la ciudad, el enlace del mapa y el ITBIS se cambian en `src/Surprint.Api/appsettings.json`. La factura es un comprobante interno, sin NCF.
+| `src/Surprint.Domain` | Entidades y reglas del negocio: etapas del pedido, ITBIS, stock y bloqueo de cuentas |
+| `src/Surprint.Application` | Casos de uso, validaciones e interfaces de lo que necesita del exterior |
+| `src/Surprint.Infrastructure` | Implementa esas interfaces: base de datos, imágenes, facturas y correos |
+| `src/Surprint.Api` | Endpoints, sesión con cookies, permisos y manejo de errores |
+| `web` | Sitio de la tienda y panel de administración |
+| `tests` | Pruebas del dominio y de la API completa |

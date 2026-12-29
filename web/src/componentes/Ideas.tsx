@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router'
 import { consultas } from '../lib/datos'
 import { nombreColor } from '../lib/formato'
 import { siluetas, type Silueta } from '../lib/tipos'
-import { Mockup } from './Mockup'
+import { FotoProducto } from './FotoProducto'
 import { Boton } from './ui'
 
 const opciones: Silueta[] = ['Camiseta', 'Taza', 'Gorra', 'Bolso', 'Sticker']
@@ -25,7 +25,7 @@ export function Ideas() {
     <section id="ideas" className="contenedor">
       <div className="grid items-center gap-8 overflow-hidden rounded-[2rem] bg-azul p-6 text-white sm:p-10 md:grid-cols-2 lg:gap-16 lg:p-16">
         <motion.div key={silueta} initial={{ rotate: -7, scale: 0.92 }} animate={{ rotate: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 18 }} className="mx-auto w-full max-w-md md:order-2">
-          <Mockup silueta={silueta} color={color} texto={texto} className="aspect-square w-full" titulo={`${siluetas[silueta]} con el texto ${texto || 'vacío'}`} />
+          <FotoProducto grande silueta={silueta} nombre={producto?.nombre} color={color} texto={texto} className="aspect-square w-full rounded-3xl" titulo={`${siluetas[silueta]} con el texto ${texto || 'vacío'}`} />
         </motion.div>
         <div>
           <h2 className="text-4xl md:text-5xl">Da vida a tus ideas</h2>

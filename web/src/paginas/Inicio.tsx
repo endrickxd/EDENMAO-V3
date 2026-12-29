@@ -1,12 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
-import { ImagePlus, MapPin, MessageCircle } from 'lucide-react'
+import { Clock, ImagePlus, MapPin, MessageCircle } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { Carrusel } from '../componentes/Carrusel'
 import { EnviarDiseno } from '../componentes/EnviarDiseno'
 import { Ideas } from '../componentes/Ideas'
-import { Mockup } from '../componentes/Mockup'
+import { FotoProducto } from '../componentes/FotoProducto'
+import { Aparece, Palabras } from '../componentes/Movimiento'
 import { TarjetaResena } from '../componentes/Resenas'
 import { Rejilla, RejillaCargando } from '../componentes/TarjetaProducto'
 import { Boton, BotonEnlace, claseBoton, FalloDeCarga } from '../componentes/ui'
@@ -36,7 +37,7 @@ export function Inicio() {
       <title>SurPrint: camisetas, tazas y afiches con tu diseño</title>
       <section id="bienvenida" className="contenedor grid items-center gap-9 pt-6 pb-16 md:grid-cols-2 md:gap-8 md:pb-20 lg:grid-cols-[1fr_40rem]">
         <div>
-          <h1 className="text-[clamp(2.9rem,5.6vw,5rem)] leading-[1.04]">Bienvenidos a SurPrint</h1>
+          <h1 className="text-[clamp(2.9rem,5.6vw,5rem)] leading-[1.04]"><Palabras texto="Bienvenidos a SurPrint" /></h1>
           <p className="mt-6 max-w-[33rem] text-xl text-suave md:text-[1.375rem] md:leading-normal">
             Somos el taller de Villa Jaragua que convierte tu diseño en camisetas, tazas, gorras y afiches. Tú traes la idea y nosotros la imprimimos.
           </p>
@@ -57,12 +58,15 @@ export function Inicio() {
         <h2 className="mb-8 text-4xl md:text-5xl">¿Qué quieres personalizar?</h2>
         <ul className="grid grid-cols-2 gap-4 md:grid-cols-6 md:gap-6">
           {portadas.map((p, i) => (
-            <li key={p.categoria} className={i < 2 ? 'max-md:first:col-span-2 md:col-span-3' : i === 2 ? 'md:col-span-2' : 'md:col-span-2'}>
-              <Link to={`/catalogo${categoriaDe(i) ? `?categoria=${categoriaDe(i)}` : ''}`} className={`group relative flex h-full overflow-hidden rounded-3xl bg-hoja transition-colors hover:bg-cielo ${i < 2 ? 'min-h-52 items-end md:min-h-72' : 'min-h-52 items-end md:min-h-64'}`}>
-                <Mockup silueta={p.silueta} color={p.color} texto={p.texto} className={`absolute transition-transform duration-500 ease-out group-hover:scale-106 group-hover:-rotate-3 ${i === 0 ? 'top-0 right-0 h-full md:right-4 md:h-[108%]' : i === 1 ? 'top-0 right-0 left-0 mx-auto h-[70%] md:right-6 md:left-auto md:h-[108%]' : 'top-0 right-0 left-0 mx-auto h-[66%] md:h-[74%]'}`} />
-                <span className={`relative p-5 text-xl font-bold md:p-7 ${i === 0 ? 'max-md:max-w-36' : ''} ${i < 2 ? 'md:max-w-[12rem] md:text-3xl md:leading-tight' : 'md:text-2xl'}`}>{nombresPortada[i]}</span>
+            <motion.li key={p.categoria} initial={{ opacity: 0, y: 40 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.2 }} transition={{ duration: 0.7, delay: (i < 2 ? i : i - 2) * 0.1, ease: [0.16, 1, 0.3, 1] }}
+              className={i < 2 ? 'max-md:first:col-span-2 md:col-span-3' : 'md:col-span-2'}>
+              <Link to={`/catalogo${categoriaDe(i) ? `?categoria=${categoriaDe(i)}` : ''}`} className={`group flex h-full overflow-hidden rounded-3xl bg-hoja transition-colors hover:bg-cielo ${i === 0 ? 'flex-row-reverse' : i === 1 ? 'max-md:flex-col md:flex-row-reverse' : 'flex-col'}`}>
+                <div className={`overflow-hidden ${i === 0 ? 'w-3/5' : i === 1 ? 'md:w-3/5' : ''}`}>
+                  <FotoProducto silueta={p.silueta} color={p.color} texto={p.texto} className="aspect-square w-full transition-transform duration-700 ease-out group-hover:scale-106" />
+                </div>
+                <span className={`flex-1 self-end p-4 text-lg leading-tight font-bold sm:text-xl md:p-7 ${i < 2 ? 'max-md:self-auto md:text-3xl' : 'self-start! md:text-2xl'} ${i === 0 ? 'max-md:self-end!' : ''}`}>{nombresPortada[i]}</span>
               </Link>
-            </li>
+            </motion.li>
           ))}
         </ul>
       </section>
@@ -77,7 +81,7 @@ export function Inicio() {
         {isPending ? <RejillaCargando cantidad={8} /> : error ? <FalloDeCarga error={error} reintentar={refetch} /> : <Rejilla productos={productos.slice(0, 8)} />}
       </section>
 
-      <Ideas />
+      <Aparece><Ideas /></Aparece>
 
       <section id="como-funciona" className="contenedor grid gap-12 py-20 lg:grid-cols-[1fr_1.35fr] lg:gap-20">
         <div>
@@ -92,10 +96,11 @@ export function Inicio() {
             ['Lo imprimimos', 'Producimos tu pedido solo cuando dices que sí.'],
             ['Recíbelo', 'Sigue cada etapa en tu cuenta y recibe la factura por WhatsApp.'],
           ].map(([titulo, detalle], i) => (
-            <li key={titulo} className="relative flex gap-5 pb-9 last:pb-0 not-last:before:absolute not-last:before:top-12 not-last:before:bottom-0 not-last:before:left-6 not-last:before:w-0.5 not-last:before:-translate-x-1/2 not-last:before:bg-linea">
-              <span className="grid size-12 shrink-0 place-items-center rounded-full bg-accion text-xl font-extrabold text-sobre-accion" aria-hidden>{i + 1}</span>
+            <motion.li key={titulo} initial="fuera" whileInView="dentro" viewport={{ once: true, amount: 0.6 }} className="relative flex gap-5 pb-9 last:pb-0">
+              {i < 3 && <motion.span aria-hidden variants={{ fuera: { scaleY: 0 }, dentro: { scaleY: 1 } }} transition={{ duration: 0.6, delay: 0.25 }} className="absolute top-12 bottom-0 left-[1.4375rem] w-0.5 origin-top bg-accion" />}
+              <motion.span variants={{ fuera: { scale: 0.3, opacity: 0 }, dentro: { scale: 1, opacity: 1 } }} transition={{ type: 'spring', stiffness: 300, damping: 16 }} className="grid size-12 shrink-0 place-items-center rounded-full bg-accion text-xl font-extrabold text-sobre-accion" aria-hidden>{i + 1}</motion.span>
               <div className="pt-1.5"><h3 className="text-2xl">{titulo}</h3><p className="mt-1 text-lg text-suave">{detalle}</p></div>
-            </li>
+            </motion.li>
           ))}
         </ol>
       </section>
@@ -110,10 +115,15 @@ export function Inicio() {
       )}
 
       <section id="ubicacion" className="contenedor pb-20">
-        <div className="grid overflow-hidden rounded-[2rem] bg-hoja lg:grid-cols-[1fr_1.5fr]">
+        <Aparece className="grid overflow-hidden rounded-[2rem] bg-hoja lg:grid-cols-[1fr_1.5fr]">
           <div className="flex flex-col items-start justify-center gap-5 p-7 sm:p-10 lg:p-14">
             <h2 className="text-4xl md:text-5xl">Dónde estamos</h2>
-            <p className="text-lg text-suave">Estamos en {tienda?.ciudad ?? 'Villa Jaragua'}. Escríbenos antes de venir y te esperamos.</p>
+            {tienda && (
+              <div className="grid gap-3 text-lg">
+                <address className="flex gap-3 not-italic"><MapPin className="mt-0.5 size-6 shrink-0 text-enlace" aria-hidden /><span><strong>{tienda.direccion}</strong><br />Bahoruco, República Dominicana</span></address>
+                {tienda.horario && <p className="flex gap-3"><Clock className="mt-0.5 size-6 shrink-0 text-enlace" aria-hidden /><span><strong>{tienda.horario}</strong><br /><span className="text-suave">Escríbenos antes de venir y te esperamos.</span></span></p>}
+              </div>
+            )}
             {tienda && (
               <div className="flex flex-wrap gap-3">
                 <a href={tienda.mapaUrl} target="_blank" rel="noreferrer" className={claseBoton()}><MapPin className="size-5" aria-hidden />Cómo llegar</a>
@@ -121,9 +131,9 @@ export function Inicio() {
               </div>
             )}
           </div>
-          <iframe title="Mapa con la ubicación de SurPrint en Villa Jaragua" loading="lazy" referrerPolicy="no-referrer" className="h-80 w-full border-0 lg:h-[28rem]"
-            src="https://www.google.com/maps?q=18.50166505,-71.48854765&z=16&hl=es&output=embed" />
-        </div>
+          {tienda && <iframe title="Mapa con la ubicación de SurPrint en Villa Jaragua" loading="lazy" referrerPolicy="no-referrer" className="h-80 w-full border-0 lg:h-[28rem]"
+            src={`https://www.google.com/maps?q=${tienda.coordenadas}&z=17&hl=es&output=embed`} />}
+        </Aparece>
       </section>
 
       <EnviarDiseno abierto={enviando} cerrar={() => setEnviando(false)} />

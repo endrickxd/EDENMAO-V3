@@ -1,16 +1,17 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Trash2 } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { DialogoAcceso } from '../componentes/FormularioAcceso'
-import { Mockup } from '../componentes/Mockup'
-import { atributos, Aviso, Boton, BotonEnlace, Campo } from '../componentes/ui'
+import { FotoProducto } from '../componentes/FotoProducto'
+import { atributos, Aviso, Boton, BotonEnlace, Campo, Confirmar } from '../componentes/ui'
 import { api, repartirErrores } from '../lib/api'
-import { carrito, totales, useCarrito } from '../lib/carrito'
+import { carrito, totales, useCarrito, type Articulo } from '../lib/carrito'
 import { consultas, useSesion } from '../lib/datos'
 import { dinero, nombreColor } from '../lib/formato'
 import { reglaTelefono } from '../lib/reglas'
@@ -26,10 +27,18 @@ const esquema = z.object({
 export function Carrito() {
   const articulos = useCarrito()
   const [acceso, setAcceso] = useState(false)
+  const [quitando, setQuitando] = useState<Articulo | null>(null)
   const { usuario } = useSesion()
   const { data: tienda } = useQuery(consultas.tienda)
   const porcentaje = tienda?.porcentajeItbis ?? 18
   const { subtotal, itbis, total } = totales(articulos, porcentaje)
+
+  const quitar = () => {
+    if (!quitando) return
+    carrito.quitar(quitando.clave)
+    toast(`Quitaste ${quitando.nombre}`, { action: { label: 'Deshacer', onClick: () => carrito.agregar(quitando) } })
+    setQuitando(null)
+  }
 
   if (articulos.length === 0)
     return (
@@ -44,9 +53,11 @@ export function Carrito() {
       <h1 className="mb-8 text-4xl md:text-5xl">Tu carrito</h1>
       <div className="grid gap-10 lg:grid-cols-[1fr_24rem]">
         <ul className="divide-y divide-linea border-y border-linea">
+          <AnimatePresence initial={false}>
           {articulos.map((a) => (
-            <li key={a.clave} className="flex gap-4 py-5">
-              <Mockup silueta={a.silueta} color={a.color} texto={a.texto} imagen={a.disenoUrl} className="size-24 shrink-0 rounded-lg bg-cielo p-2 sm:size-32" />
+            <motion.li key={a.clave} exit={{ opacity: 0, x: -80, height: 0 }} transition={{ duration: 0.35, ease: [0.4, 0, 0.2, 1] }} className="overflow-hidden">
+            <div className="flex gap-4 py-5">
+              <FotoProducto silueta={a.silueta} nombre={a.nombre} color={a.color} texto={a.texto} imagen={a.disenoUrl} className="size-24 shrink-0 rounded-xl sm:size-32" />
               <div className="flex min-w-0 flex-1 flex-col gap-2">
                 <div className="flex flex-wrap justify-between gap-x-4">
                   <h2 className="text-lg">{a.nombre}</h2>
@@ -57,13 +68,15 @@ export function Carrito() {
                 </p>
                 <div className="mt-auto flex items-center justify-between">
                   <Cantidad valor={a.cantidad} cambiar={(n) => carrito.cantidad(a.clave, n)} />
-                  <button type="button" onClick={() => carrito.quitar(a.clave)} aria-label={`Quitar ${a.nombre}`} className="grid size-11 place-items-center rounded-lg text-suave hover:text-peligro">
+                  <button type="button" onClick={() => setQuitando(a)} aria-label={`Quitar ${a.nombre}`} className="grid size-11 place-items-center rounded-lg text-suave hover:text-peligro">
                     <Trash2 className="size-5" />
                   </button>
                 </div>
               </div>
-            </li>
+            </div>
+            </motion.li>
           ))}
+          </AnimatePresence>
         </ul>
         <aside className="self-start rounded-3xl bg-hoja p-5 sm:p-7 lg:sticky lg:top-24">
           <dl className="mb-6 grid grid-cols-2 gap-y-1.5 [&_dd]:text-right">
@@ -76,6 +89,18 @@ export function Carrito() {
             : <Boton onClick={() => setAcceso(true)} className="w-full">Entrar para hacer el pedido</Boton>}
         </aside>
       </div>
+      <Confirmar abierto={quitando !== null} cerrar={() => setQuitando(null)} titulo="¿Quitar este producto?" accion="Quitar del carrito" conservar="Conservarlo" confirmar={quitar}>
+        {quitando && (
+          <div className="flex items-center gap-4">
+            <FotoProducto silueta={quitando.silueta} nombre={quitando.nombre} color={quitando.color} texto={quitando.texto} imagen={quitando.disenoUrl} className="size-24 shrink-0 rounded-xl" />
+            <div className="min-w-0">
+              <p className="text-lg font-bold">{quitando.nombre}</p>
+              <p className="text-suave">{quitando.cantidad} {quitando.cantidad === 1 ? 'unidad' : 'unidades'}, {dinero(quitando.precio * quitando.cantidad)}</p>
+              {(quitando.texto || quitando.disenoUrl) && <p className="mt-1 text-suave">También se quita el diseño que le pusiste.</p>}
+            </div>
+          </div>
+        )}
+      </Confirmar>
       <DialogoAcceso abierto={acceso && !usuario} cerrar={() => setAcceso(false)} motivo="Tu carrito se queda como está." />
     </div>
   )

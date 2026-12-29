@@ -12,6 +12,7 @@ import { DetallePedido } from './paginas/DetallePedido'
 import { MisPedidos } from './paginas/MisPedidos'
 import { Perfil } from './paginas/Perfil'
 import { Personalizar } from './paginas/Personalizar'
+import { Recuperar, Restablecer } from './paginas/Recuperar'
 
 const Panel = lazy(() => import('./paginas/admin/Panel'))
 const AdminPedidos = lazy(() => import('./paginas/admin/Pedidos'))
@@ -49,6 +50,8 @@ export function App() {
           <Route path="carrito" element={<Carrito />} />
           <Route path="entrar" element={<Acceso key="entrar" modo="entrar" />} />
           <Route path="registro" element={<Acceso key="registro" modo="registro" />} />
+          <Route path="recuperar" element={<Recuperar />} />
+          <Route path="restablecer" element={<Restablecer />} />
           <Route path="perfil" element={<Protegida><Perfil /></Protegida>} />
           <Route element={<Protegida rol="Cliente" />}>
             <Route path="pedidos" element={<MisPedidos />} />

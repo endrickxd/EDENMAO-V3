@@ -1,12 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
 import { ImagePlus, Minus, Plus, X } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { Colores } from '../componentes/Colores'
 import { Estrellas } from '../componentes/Estrellas'
 import { DialogoAcceso } from '../componentes/FormularioAcceso'
-import { Mockup } from '../componentes/Mockup'
+import { FotoProducto } from '../componentes/FotoProducto'
+import { volarAlCarrito } from '../componentes/Movimiento'
 import { Resenas } from '../componentes/Resenas'
 import { Rejilla } from '../componentes/TarjetaProducto'
 import { Aviso, Boton, BotonEnlace, Cargando, FalloDeCarga } from '../componentes/ui'
@@ -50,6 +51,7 @@ function Editor({ producto: p }: { producto: Producto }) {
   const [tecnicaId, setTecnicaId] = useState<number | null>(p.tecnicas[0]?.id ?? null)
   const [texto, setTexto] = useState<string>(state?.texto ?? '')
   const [diseno, setDiseno] = useState<string | null>(usuario ? (state?.diseno ?? null) : null)
+  const vista = useRef<HTMLDivElement>(null)
   const [acceso, setAcceso] = useState(false)
   const [cantidad, setCantidad] = useState(1)
   const [subiendo, setSubiendo] = useState(false)
@@ -77,6 +79,7 @@ function Editor({ producto: p }: { producto: Producto }) {
       document.getElementById('medidas')?.scrollIntoView({ block: 'center', behavior: 'smooth' })
       return
     }
+    volarAlCarrito(vista.current?.firstElementChild as HTMLElement)
     carrito.agregar({
       productoId: p.id, nombre: p.nombre, silueta: p.silueta, tecnicaId, tecnica: tecnica?.nombre ?? null,
       precio, cantidad, color, medida, texto: texto.trim(), disenoUrl: diseno,
@@ -87,8 +90,8 @@ function Editor({ producto: p }: { producto: Producto }) {
   return (
     <div className="grid gap-8 md:grid-cols-2 lg:gap-14">
       <div className="z-10 md:sticky md:top-24 md:self-start">
-        <div className="mx-auto grid aspect-square max-h-[45dvh] w-full place-items-center rounded-[2rem] bg-cielo md:max-h-none">
-          <Mockup silueta={p.silueta} color={color} texto={texto} imagen={diseno} className="h-full max-h-[45dvh] w-full p-[8%] md:max-h-none" titulo={`Vista previa de ${p.nombre}`} />
+        <div ref={vista}>
+          <FotoProducto grande silueta={p.silueta} nombre={p.nombre} color={color} texto={texto} imagen={diseno} className="mx-auto aspect-square w-full rounded-[2rem] max-md:max-w-[45dvh]" titulo={`Vista previa de ${p.nombre}`} />
         </div>
         <p className="mt-3 text-sm text-suave">Vista orientativa. Antes de imprimir te enviamos un boceto para que lo apruebes.</p>
         {p.imagenUrl && <img src={p.imagenUrl} alt={p.nombre} className="mt-4 w-32 rounded-lg" />}

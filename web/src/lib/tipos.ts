@@ -14,7 +14,7 @@ export interface Usuario {
   direccion: string | null; genero: Genero | null; fotoUrl: string | null; rol: Rol
 }
 export interface Tienda {
-  nombre: string; ciudad: string; whatsapp: string; mapaUrl: string; porcentajeItbis: number; enlaceWhatsapp: string
+  nombre: string; ciudad: string; direccion: string; horario: string; coordenadas: string; instagram: string; whatsapp: string; mapaUrl: string; porcentajeItbis: number; enlaceWhatsapp: string
 }
 export interface Categoria { id: number; nombre: string; descripcion: string; cantidadProductos: number }
 export interface Tecnica { id: number; nombre: string; descripcion: string; precio: number }

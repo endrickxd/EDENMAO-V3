@@ -6,7 +6,7 @@ import { Link, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { LineaDeTiempo } from '../componentes/LineaDeTiempo'
 import { DialogoResena } from '../componentes/Resenas'
-import { Mockup } from '../componentes/Mockup'
+import { FotoProducto } from '../componentes/FotoProducto'
 import { atributos, Boton, Campo, Cargando, claseBoton, Dialogo, Etiqueta, FalloDeCarga } from '../componentes/ui'
 import { api, avisar, subirImagen } from '../lib/api'
 import { consultas } from '../lib/datos'
@@ -84,7 +84,7 @@ export function DetallePedido({ admin = false }: { admin?: boolean }) {
             <ul className="divide-y divide-linea border-y border-linea">
               {pedido.lineas.map((l, i) => (
                 <li key={i} className="flex gap-4 py-4">
-                  <Mockup silueta={l.silueta} color={l.color ?? undefined} texto={l.texto} imagen={l.disenoUrl} className="size-20 shrink-0 rounded-lg bg-cielo p-1.5" />
+                  <FotoProducto silueta={l.silueta} nombre={l.producto} color={l.color ?? undefined} texto={l.texto} imagen={l.disenoUrl} className="size-20 shrink-0 rounded-lg" />
                   <div className="min-w-0 flex-1">
                     <div className="flex justify-between gap-3"><h3>{l.producto}</h3><p className="font-semibold whitespace-nowrap">{dinero(l.importe)}</p></div>
                     <p className="text-sm break-words text-suave">{[l.tecnica, l.color && nombreColor(l.color), l.medida, l.texto && `“${l.texto}”`].filter(Boolean).join(', ')}</p>

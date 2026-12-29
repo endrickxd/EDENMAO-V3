@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
-import { Mockup } from '../../componentes/Mockup'
+import { FotoProducto } from '../../componentes/FotoProducto'
 import { atributos, Boton, Campo, Cargando, Dialogo, FalloDeCarga } from '../../componentes/ui'
 import { api, avisar, repartirErrores, subirImagen } from '../../lib/api'
 import { consultas } from '../../lib/datos'
@@ -52,7 +52,7 @@ export default function AdminProductos() {
       <ul className="divide-y divide-linea rounded-2xl bg-hoja px-2">
         {data.map((p) => (
           <li key={p.id} className="flex items-center gap-4 p-3 sm:p-4">
-            {p.imagenUrl ? <img src={p.imagenUrl} alt="" className="size-14 rounded-lg object-cover" /> : <Mockup silueta={p.silueta} color={p.colores[0]} className="size-14 shrink-0 rounded-lg bg-cielo p-1" />}
+            {p.imagenUrl ? <img src={p.imagenUrl} alt="" className="size-14 rounded-lg object-cover" /> : <FotoProducto silueta={p.silueta} nombre={p.nombre} color={p.colores[0]} className="size-14 shrink-0 rounded-lg" />}
             <div className="min-w-0 flex-1">
               <strong className="block">{p.nombre}</strong>
               <span className="text-sm text-suave">{p.categoria}, {dinero(p.precio)}, <span className={p.stock <= 10 ? 'font-semibold text-peligro' : ''}>{p.stock} en stock</span></span>
@@ -121,7 +121,7 @@ function Formulario({ producto: p, categorias, listo }: { producto: Producto | n
       <Campo id="silueta" etiqueta="Dibujo de vista previa">
         <div className="flex items-center gap-2">
           <select {...atributos('silueta')} {...register('silueta')}>{Object.entries(siluetas).map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select>
-          <Mockup silueta={watch('silueta') as Silueta} color={colores[0]} className="size-12 shrink-0" />
+          <FotoProducto silueta={watch('silueta') as Silueta} nombre={watch('nombre')} color={colores[0]} className="size-12 shrink-0 rounded-lg" />
         </div>
       </Campo>
       <Campo id="medidas" etiqueta="Medidas" error={errors.medidas?.message} ayuda="Separadas por coma. Vacío si es de medida única." className="sm:col-span-2"><input {...atributos('medidas', errors.medidas?.message)} placeholder="S, M, L, XL" {...register('medidas')} /></Campo>

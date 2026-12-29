@@ -1,8 +1,6 @@
-import { useQuery } from '@tanstack/react-query'
-import { MessageCircle } from 'lucide-react'
 import { Link, Navigate, useLocation } from 'react-router'
 import { FormularioAcceso } from '../componentes/FormularioAcceso'
-import { consultas, useSesion } from '../lib/datos'
+import { useSesion } from '../lib/datos'
 
 const fotos: [string, string][] = [
   ['caricaturas', 'row-span-2'], ['taza', ''], ['aventura-negra', ''], ['navidad', ''], ['aventura-blanca', ''],
@@ -12,7 +10,6 @@ export function Acceso({ modo }: { modo: 'entrar' | 'registro' }) {
   const nuevo = modo === 'registro'
   const { usuario } = useSesion()
   const { state } = useLocation()
-  const { data: tienda } = useQuery(consultas.tienda)
   if (usuario) return <Navigate to={state?.volver ?? (usuario.rol === 'Administrador' ? '/admin' : '/catalogo')} replace />
 
   return (
@@ -28,11 +25,6 @@ export function Acceso({ modo }: { modo: 'entrar' | 'registro' }) {
           {nuevo ? '¿Ya tienes cuenta? ' : '¿Es tu primera vez? '}
           <Link to={nuevo ? '/entrar' : '/registro'} state={state} className="font-semibold text-enlace underline">{nuevo ? 'Entra aquí' : 'Crea una cuenta'}</Link>
         </p>
-        {!nuevo && tienda && (
-          <a href={tienda.enlaceWhatsapp} target="_blank" rel="noreferrer" className="mt-2 inline-flex min-h-11 items-center gap-2 text-suave hover:text-tinta">
-            <MessageCircle className="size-4" aria-hidden />¿No recuerdas tu contraseña? Escríbenos
-          </a>
-        )}
       </div>
       <aside className="hidden flex-col rounded-[2rem] bg-azul p-8 text-white lg:flex xl:p-10">
         <ul className="grid flex-1 grid-cols-3 grid-rows-2 gap-4" aria-label="Trabajos del taller">

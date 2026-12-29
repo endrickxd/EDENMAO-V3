@@ -1,11 +1,12 @@
 import { Eye } from 'lucide-react'
+import { motion } from 'motion/react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { dinero, nombreColor } from '../lib/formato'
 import type { Producto, Silueta } from '../lib/tipos'
 import { Colores } from './Colores'
 import { Estrellas } from './Estrellas'
-import { Mockup } from './Mockup'
+import { FotoProducto } from './FotoProducto'
 import { BotonEnlace, Dialogo } from './ui'
 
 const muestras: Record<Silueta, string[]> = {
@@ -24,7 +25,7 @@ function TarjetaProducto({ producto: p, ver }: { producto: Producto; ver: () => 
         <div className="relative aspect-square overflow-hidden rounded-3xl bg-cielo">
           {p.imagenUrl
             ? <img src={p.imagenUrl} alt="" loading="lazy" className="size-full object-cover" />
-            : <Mockup silueta={p.silueta} color={colorVitrina(p)} texto={muestra(p)} className="size-full p-[11%] transition-transform duration-300 ease-out group-hover:scale-106 group-hover:-rotate-3" />}
+            : <FotoProducto silueta={p.silueta} nombre={p.nombre} color={colorVitrina(p)} texto={muestra(p)} className="size-full transition-transform duration-500 ease-out group-hover:scale-105" />}
           {p.stock === 0 && <span className="absolute top-3 left-3 rounded-lg bg-marino px-2.5 py-1 text-sm font-semibold text-white">Agotado</span>}
         </div>
         <button type="button" onClick={ver} aria-label={`Vista rápida de ${p.nombre}`}
@@ -48,7 +49,7 @@ function VistaRapida({ producto: p }: { producto: Producto }) {
   const [color, setColor] = useState(colorVitrina(p))
   return (
     <div className="grid gap-6 md:grid-cols-2 md:gap-8">
-      <Mockup silueta={p.silueta} color={color} texto={muestra(p)} className="aspect-square w-full rounded-3xl bg-cielo p-[8%] max-md:max-h-64" titulo={`${p.nombre} en ${nombreColor(color)}`} />
+      <FotoProducto grande silueta={p.silueta} nombre={p.nombre} color={color} texto={muestra(p)} className="mx-auto aspect-square w-full rounded-3xl max-md:max-w-72" titulo={`${p.nombre} en ${nombreColor(color)}`} />
       <div className="grid content-start gap-5">
         <div>
           <p className="text-2xl font-extrabold">Desde {dinero(precioDesde(p))}</p>
@@ -82,7 +83,11 @@ export function Rejilla({ productos }: { productos: Producto[] }) {
   return (
     <>
       <ul className="grid grid-cols-2 gap-x-4 gap-y-9 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-4">
-        {productos.map((p) => <li key={p.id}><TarjetaProducto producto={p} ver={() => setVista(p)} /></li>)}
+        {productos.map((p, i) => (
+          <motion.li key={p.id} initial={{ opacity: 0, y: 36, scale: 0.96 }} whileInView={{ opacity: 1, y: 0, scale: 1 }} viewport={{ once: true, amount: 0.15 }} transition={{ duration: 0.6, delay: (i % 4) * 0.08, ease: [0.16, 1, 0.3, 1] }}>
+            <TarjetaProducto producto={p} ver={() => setVista(p)} />
+          </motion.li>
+        ))}
       </ul>
       <Dialogo abierto={vista !== null} cerrar={() => setVista(null)} titulo={vista?.nombre ?? ''} ancho="w-[min(56rem,calc(100%-1.5rem))]">
         {vista && <VistaRapida producto={vista} />}

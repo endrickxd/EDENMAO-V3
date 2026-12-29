@@ -1,13 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
-import { MapPin, Menu, MessageCircle, Moon, ShoppingBag, Sun, X } from 'lucide-react'
-import { motion } from 'motion/react'
+import { Clock, MapPin, Menu, MessageCircle, Moon, ShoppingBag, Sun, X } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
-import { Toaster } from 'sonner'
+import { toast, Toaster } from 'sonner'
 import { api, avisar } from '../lib/api'
 import { useCarrito } from '../lib/carrito'
 import { consultas, useSesion } from '../lib/datos'
-import { Avatar, claseBoton } from './ui'
+import { Avatar, claseBoton, Confirmar } from './ui'
 
 function useTema() {
   const [tema, setTema] = useState(document.documentElement.dataset.tema ?? 'claro')
@@ -29,9 +29,16 @@ export function Marco() {
   const { data: tienda } = useQuery(consultas.tienda)
   const unidades = useCarrito().reduce((s, a) => s + a.cantidad, 0)
   const [abierto, setAbierto] = useState(false)
+  const [saliendo, setSaliendo] = useState<'no' | 'preguntar' | 'cerrando' | 'fuera'>('no')
   const { pathname, hash } = useLocation()
   const navegar = useNavigate()
   useEffect(() => setAbierto(false), [pathname, hash])
+  useEffect(() => {
+    if (saliendo !== 'fuera' || pathname !== '/') return
+    guardar(null)
+    setSaliendo('no')
+    toast.success('Cerraste tu sesión')
+  }, [saliendo, pathname, guardar])
 
   const esAdmin = usuario?.rol === 'Administrador'
   const enlaces = [
@@ -41,12 +48,14 @@ export function Marco() {
   ]
 
   const salir = async () => {
+    setSaliendo('cerrando')
     try {
       await api('/auth/salir', 'POST')
-      guardar(null)
+      setSaliendo('fuera')
       navegar('/')
     } catch (e) {
       avisar(e)
+      setSaliendo('no')
     }
   }
 
@@ -67,10 +76,10 @@ export function Marco() {
           </Link>
           <nav aria-label="Principal" className="hidden items-center gap-1 lg:flex">{menu}</nav>
           <button type="button" onClick={alternar} className={icono} aria-label={oscuro ? 'Usar modo claro' : 'Usar modo oscuro'}>
-            {oscuro ? <Sun className="size-5" /> : <Moon className="size-5" />}
+            <motion.span key={String(oscuro)} initial={{ rotate: -90, scale: 0.5 }} animate={{ rotate: 0, scale: 1 }}>{oscuro ? <Sun className="size-5" /> : <Moon className="size-5" />}</motion.span>
           </button>
           {!esAdmin && (
-            <Link to="/carrito" className={icono} aria-label={`Carrito, ${unidades} ${unidades === 1 ? 'unidad' : 'unidades'}`}>
+            <Link to="/carrito" data-carrito className={icono} aria-label={`Carrito, ${unidades} ${unidades === 1 ? 'unidad' : 'unidades'}`}>
               <ShoppingBag className="size-5" />
               {unidades > 0 && (
                 <motion.span key={unidades} initial={{ scale: 1.6 }} animate={{ scale: 1 }}
@@ -86,7 +95,7 @@ export function Marco() {
                 <Link to="/perfil" className="flex min-h-11 items-center gap-2 rounded-lg px-2 font-semibold hover:bg-cielo">
                   <Avatar foto={usuario.fotoUrl} nombre="" className="size-8" />{usuario.nombre}
                 </Link>
-                <button type="button" onClick={salir} className="min-h-11 rounded-lg px-3 text-suave hover:text-tinta">Salir</button>
+                <button type="button" onClick={() => setSaliendo('preguntar')} className="min-h-11 rounded-lg px-3 text-suave hover:text-tinta">Cerrar sesión</button>
               </>
             ) : <Link to="/entrar" className={claseBoton('principal', 'ml-1 rounded-full! px-6!')}>Entrar</Link>}
           </div>
@@ -95,22 +104,28 @@ export function Marco() {
             {abierto ? <X className="size-6" /> : <Menu className="size-6" />}
           </button>
         </div>
+        <AnimatePresence initial={false}>
         {abierto && (
-          <nav id="menu-movil" aria-label="Menú" className="contenedor grid gap-1 border-t border-linea py-3 text-lg lg:hidden">
+          <motion.div key="menu" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.28, ease: [0.2, 0.8, 0.2, 1] }} className="overflow-hidden lg:hidden">
+          <nav id="menu-movil" aria-label="Menú" className="contenedor grid gap-1 border-t border-linea py-3 text-lg">
             {menu}
             {usuario ? (
               <>
                 <NavLink to="/perfil" className="flex min-h-11 items-center gap-3 rounded-lg px-3 font-semibold">
                   <Avatar foto={usuario.fotoUrl} nombre="" className="size-8" />Mi perfil
                 </NavLink>
-                <button type="button" onClick={salir} className="min-h-11 px-3 text-left font-semibold">Salir</button>
+                <button type="button" onClick={() => setSaliendo('preguntar')} className="min-h-11 px-3 text-left font-semibold">Cerrar sesión</button>
               </>
             ) : <Link to="/entrar" className={claseBoton('principal', 'mt-2')}>Entrar</Link>}
           </nav>
+          </motion.div>
         )}
+        </AnimatePresence>
       </header>
 
-      <main id="contenido" className={`flex-1 ${pathname === '/' ? '' : 'pb-16'}`}><Outlet /></main>
+      <main id="contenido" className={`flex-1 ${pathname === '/' ? '' : 'pb-16'}`}>
+        <motion.div key={pathname.split('/')[1]} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.35 }}><Outlet /></motion.div>
+      </main>
 
       <footer className="bg-marino text-white">
         <div className="contenedor grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1.4fr] lg:gap-14 lg:py-18">
@@ -129,12 +144,17 @@ export function Marco() {
           </nav>
           <div>
             <h2 className="mb-2 text-xl">Visítanos</h2>
-            <address className="py-1.5 not-italic text-white/85">SurPrint<br />{tienda?.ciudad ?? 'Villa Jaragua, República Dominicana'}</address>
+            <address className="py-1.5 not-italic text-white/85">{tienda?.direccion ?? 'Villa Jaragua'}<br />Bahoruco, República Dominicana</address>
+            {tienda?.horario && <p className="flex items-center gap-2 py-1.5 text-white/85"><Clock className="size-5 shrink-0" aria-hidden />{tienda.horario}</p>}
             {tienda && <a href={tienda.mapaUrl} target="_blank" rel="noreferrer" className="mt-2 inline-flex min-h-11 items-center gap-2 font-semibold underline underline-offset-4"><MapPin className="size-5" aria-hidden />Abrir en Google Maps</a>}
+            {tienda?.instagram && <a href={tienda.instagram} target="_blank" rel="noreferrer" className={pie}>Instagram</a>}
           </div>
         </div>
         <p className="contenedor border-t border-white/20 py-6 text-sm text-white/80">© {new Date().getFullYear()} SurPrint, Villa Jaragua</p>
       </footer>
+      <Confirmar abierto={saliendo === 'preguntar' || saliendo === 'cerrando'} cerrar={() => setSaliendo((s) => (s === 'preguntar' ? 'no' : s))} titulo="¿Cerrar tu sesión?" accion="Cerrar sesión" conservar="Seguir aquí" confirmar={salir} cargando={saliendo === 'cerrando'}>
+        <p className="text-lg text-suave">{esAdmin ? 'Tendrás que entrar de nuevo para gestionar los pedidos.' : unidades > 0 ? 'Tu carrito se queda guardado en este equipo. Para hacer el pedido tendrás que entrar de nuevo.' : 'Para ver tus pedidos tendrás que entrar de nuevo.'}</p>
+      </Confirmar>
       <Toaster position="bottom-center" richColors theme={oscuro ? 'dark' : 'light'} />
     </div>
   )

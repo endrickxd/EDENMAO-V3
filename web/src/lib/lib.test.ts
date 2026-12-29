@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { totales } from './carrito'
-import { ajustarTexto, dinero, esClaro } from './formato'
+import { ajustarTexto, dinero, luminosidad } from './formato'
 
 describe('totales', () => {
   it('coincide con el redondeo de la API', () => {
@@ -26,6 +26,6 @@ describe('ajustarTexto', () => {
 it('formatea dinero y elige tinta legible', () => {
   expect(dinero(1500)).toBe('RD$ 1,500')
   expect(dinero(1179.9)).toBe('RD$ 1,179.90')
-  expect(esClaro('#FFD400')).toBe(true)
-  expect(esClaro('#2323D9')).toBe(false)
+  expect(luminosidad('#FFD400')).toBeGreaterThan(150)
+  expect(luminosidad('#2323D9')).toBeLessThan(150)
 })

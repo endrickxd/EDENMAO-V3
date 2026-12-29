@@ -86,7 +86,7 @@ Contenedor de 84 rem con margen lateral de 1 a 2,5 rem. Las secciones se separan
 
 ## Elevation & Depth
 
-Sin sombras en la interfaz. La profundidad viene de cambiar el tono de la superficie; los productos dibujados tienen luces y pliegues propios.
+Sin sombras en la interfaz. La profundidad viene de cambiar el tono de la superficie; los productos se muestran siempre con fotos, nunca con dibujos.
 
 ## Shapes
 
@@ -96,7 +96,9 @@ Sin sombras en la interfaz. La profundidad viene de cambiar el tono de la superf
 
 - **Botones:** `Boton` y `BotonEnlace`, con variantes principal, suave, borde, whatsapp y peligro. Altura mínima de 48 px.
 - **Diálogos:** `Dialogo`, sobre `<dialog>` nativo; suben y aparecen en 0,3 s.
-- **Mockup:** dibujo del producto con color, texto e imagen del cliente.
+- **FotoProducto:** foto real del producto, teñida con el color elegido, con el texto y la imagen del cliente encima. Las fotos están en `web/public/productos` y sus zonas de impresión en `web/src/lib/fotos.ts`.
+- **Confirmar:** diálogo para cerrar sesión y quitar del carrito. La opción segura recibe el foco.
+- **Movimiento:** el título sube palabra por palabra, las fotos aparecen al bajar, los pasos se conectan y el producto vuela al carrito. Todo se desactiva si el visitante pide menos movimiento.
 - **Carrusel:** avanza cada 3,2 s; se detiene con el ratón, el foco, el botón de pausa o si el visitante pide menos movimiento.
 - **Estrellas:** doradas solo en calificaciones.
 

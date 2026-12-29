@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router'
 import { subirImagen } from '../lib/api'
 import { consultas, useSesion } from '../lib/datos'
 import { FormularioAcceso } from './FormularioAcceso'
-import { Mockup } from './Mockup'
+import { FotoProducto } from './FotoProducto'
 import { Boton, claseBoton, Dialogo } from './ui'
 
 export function EnviarDiseno({ abierto, cerrar }: { abierto: boolean; cerrar: () => void }) {
@@ -54,7 +54,7 @@ function Contenido() {
 
   return (
     <div className="grid gap-6 md:grid-cols-2 md:gap-8">
-      <Mockup silueta={producto.silueta} color={producto.colores[0]} imagen={diseno} texto={diseno ? null : 'Tu diseño aquí'} className="aspect-square w-full rounded-3xl bg-cielo p-[8%] max-md:max-h-52" titulo={`Tu diseño en ${producto.nombre}`} />
+      <FotoProducto grande silueta={producto.silueta} nombre={producto.nombre} color={producto.colores[0]} imagen={diseno} texto={diseno ? null : 'Tu diseño aquí'} className="mx-auto aspect-square w-full rounded-3xl max-md:max-w-56" titulo={`Tu diseño en ${producto.nombre}`} />
       <div className="grid content-start gap-5">
         <div>
           <label htmlFor="producto-diseno" className="mb-1.5 block font-semibold">¿Dónde lo imprimimos?</label>

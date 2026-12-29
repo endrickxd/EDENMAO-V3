@@ -11,6 +11,7 @@ const variantes = {
   borde: 'border-[1.5px] border-tinta/30 hover:border-tinta',
   whatsapp: 'bg-[#0b6b3a] text-white hover:brightness-110',
   peligro: 'text-peligro hover:bg-peligro/10',
+  eliminar: 'bg-[#b3123f] text-white hover:bg-[#8f0e32]',
 }
 type Variante = keyof typeof variantes
 
@@ -84,6 +85,17 @@ export function Aviso({ titulo, children, accion }: { titulo: string; children?:
 
 export const FalloDeCarga = ({ error, reintentar }: { error: Error; reintentar: () => void }) => (
   <Aviso titulo="No pudimos cargar esto" accion={<Boton onClick={reintentar}>Reintentar</Boton>}>{error.message}</Aviso>
+)
+
+export const Confirmar = ({ abierto, cerrar, titulo, children, accion, conservar, confirmar, cargando }:
+  { abierto: boolean; cerrar: () => void; titulo: string; children: ReactNode; accion: string; conservar: string; confirmar: () => void; cargando?: boolean }) => (
+  <Dialogo abierto={abierto} cerrar={cerrar} titulo={titulo} ancho="w-[min(28rem,calc(100%-1.5rem))]">
+    {children}
+    <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+      <Boton variante="borde" onClick={cerrar} autoFocus>{conservar}</Boton>
+      <Boton variante="eliminar" onClick={confirmar} cargando={cargando}>{accion}</Boton>
+    </div>
+  </Dialogo>
 )
 
 export function Dialogo({ abierto, cerrar, titulo, ancho = 'w-[min(38rem,calc(100%-1.5rem))]', children }:
