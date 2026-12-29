@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Surprint.Domain/Surprint.Domain.csproj" />
+    <Project Path="src/Surprint.Application/Surprint.Application.csproj" />
+    <Project Path="src/Surprint.Infrastructure/Surprint.Infrastructure.csproj" />
+    <Project Path="src/Surprint.Api/Surprint.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Surprint.Tests/Surprint.Tests.csproj" />
+  </Folder>
+</Solution>

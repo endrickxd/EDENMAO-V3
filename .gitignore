@@ -361,3 +361,8 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# SurPrint
+src/Surprint.Api/App_Data/
+src/Surprint.Api/wwwroot/
+node_modules/
+web/dist/
