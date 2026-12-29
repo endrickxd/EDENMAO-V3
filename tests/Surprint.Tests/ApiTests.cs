@@ -1,7 +1,9 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
@@ -9,13 +11,26 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Surprint.Application;
+using Surprint.Domain.Entidades;
 using Surprint.Infrastructure.Datos;
 
 namespace Surprint.Tests;
 
+public sealed class CorreosDePrueba : ICorreos
+{
+    public ConcurrentQueue<Correo> Enviados { get; } = new();
+    public bool Disponible => true;
+    public void Encolar(Correo correo) => Enviados.Enqueue(correo);
+
+    public string[] Tokens(string para) =>
+        [.. Enviados.Where(c => c.Para == para).Select(c => Regex.Match(c.Texto, "https://surprint.test/restablecer#(\\w+)").Groups[1].Value)];
+}
+
 public sealed class Aplicacion : WebApplicationFactory<Program>
 {
     public const string Clave = "Prueba1234";
+    public CorreosDePrueba Correos { get; } = new();
     private readonly SqliteConnection _conexion = new("DataSource=:memory:");
     private readonly string _carpeta = Path.Combine(Path.GetTempPath(), "surprint-tests-" + Guid.NewGuid().ToString("N"));
 
@@ -28,6 +43,7 @@ public sealed class Aplicacion : WebApplicationFactory<Program>
         builder.UseSetting("Tienda:UrlPublica", "https://surprint.test");
         builder.ConfigureServices(s =>
         {
+            s.AddSingleton<ICorreos>(Correos);
             s.RemoveAll<DbContextOptions<SurprintDbContext>>();
             s.RemoveAll<IDbContextOptionsConfiguration<SurprintDbContext>>();
             s.AddDbContext<SurprintDbContext>(o => o.UseSqlite(_conexion));
@@ -232,6 +248,53 @@ public class ApiTests(Aplicacion app) : IClassFixture<Aplicacion>, IAsyncLifetim
             Assert.Equal(HttpStatusCode.Unauthorized, (await app.Anonimo().PostAsJsonAsync("/api/auth/entrar", new { datos.email, clave = "mala12345" })).StatusCode);
         Assert.Equal(HttpStatusCode.TooManyRequests, (await app.Anonimo().PostAsJsonAsync("/api/auth/entrar", new { datos.email, clave = "mala12345" })).StatusCode);
         Assert.Equal(HttpStatusCode.TooManyRequests, (await app.Anonimo().PostAsJsonAsync("/api/auth/entrar", new { datos.email, datos.clave })).StatusCode);
+    }
+
+    [Fact]
+    public async Task La_clave_se_recupera_con_un_enlace_de_un_solo_uso()
+    {
+        var sesion = app.Anonimo();
+        var datos = new { nombre = "Noa", apellido = "Luna", email = "noa@correo.com", clave = "segura123" };
+        await Json(await sesion.PostAsJsonAsync("/api/auth/registro", datos));
+        for (var i = 0; i < 5; i++) await app.Anonimo().PostAsJsonAsync("/api/auth/entrar", new { datos.email, clave = "mala12345" });
+
+        var http = app.Anonimo();
+        Assert.Equal(HttpStatusCode.Accepted, (await http.PostAsJsonAsync("/api/auth/recuperar", new { email = " NOA@correo.com " })).StatusCode);
+        Assert.Equal(HttpStatusCode.Accepted, (await http.PostAsJsonAsync("/api/auth/recuperar", new { datos.email })).StatusCode);
+        var token = Assert.Single(app.Correos.Tokens(datos.email));
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await http.PostAsJsonAsync("/api/auth/restablecer", new { token, claveNueva = "corta" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await http.PostAsJsonAsync("/api/auth/restablecer", new { token = "inventado", claveNueva = "nueva4567" })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await http.PostAsJsonAsync("/api/auth/restablecer", new { token, claveNueva = "nueva4567" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await http.PostAsJsonAsync("/api/auth/restablecer", new { token, claveNueva = "otra45678" })).StatusCode);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await sesion.GetAsync("/api/pedidos")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await app.Anonimo().PostAsJsonAsync("/api/auth/entrar", new { datos.email, datos.clave })).StatusCode);
+        await Json(await app.Anonimo().PostAsJsonAsync("/api/auth/entrar", new { datos.email, clave = "nueva4567" }));
+    }
+
+    [Fact]
+    public async Task Recuperar_no_revela_si_el_correo_tiene_cuenta()
+    {
+        var http = app.Anonimo();
+        Assert.Equal(HttpStatusCode.Accepted, (await http.PostAsJsonAsync("/api/auth/recuperar", new { email = "nadie@correo.com" })).StatusCode);
+        Assert.Empty(app.Correos.Tokens("nadie@correo.com"));
+        Assert.Equal(HttpStatusCode.BadRequest, (await http.PostAsJsonAsync("/api/auth/recuperar", new { email = "nadie" })).StatusCode);
+    }
+
+    [Fact]
+    public void El_enlace_de_recuperacion_vence()
+    {
+        var ahora = new DateTime(2027, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+        var usuario = new Usuario { Email = "a@b.do", Nombre = "Ana", Apellido = "Paz" };
+        usuario.PedirRecuperacion("huella", ahora);
+        Assert.True(usuario.RecuperacionVigente(ahora.AddMinutes(29)));
+        Assert.False(usuario.RecuperacionVigente(ahora.AddMinutes(30)));
+        Assert.False(usuario.PuedePedirRecuperacion(ahora.AddSeconds(59)));
+        Assert.True(usuario.PuedePedirRecuperacion(ahora.AddMinutes(1)));
+        usuario.Activo = false;
+        Assert.False(usuario.RecuperacionVigente(ahora));
+        Assert.False(usuario.PuedePedirRecuperacion(ahora.AddHours(1)));
     }
 
     [Fact]

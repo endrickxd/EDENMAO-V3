@@ -1,5 +1,9 @@
+using System.Net;
+using System.Security.Cryptography;
+using System.Text;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Surprint.Domain;
 using Surprint.Domain.Entidades;
 
@@ -9,6 +13,8 @@ public record RegistroDto(string Nombre, string Apellido, string Email, string C
 public record LoginDto(string Email, string Clave);
 public record PerfilDto(string Nombre, string Apellido, string? Telefono, string? Direccion, Genero? Genero);
 public record CambioClaveDto(string ClaveActual, string ClaveNueva);
+public record RecuperarDto(string Email);
+public record RestablecerDto(string Token, string ClaveNueva);
 
 public record UsuarioDto(int Id, string Email, string Nombre, string Apellido, string? Telefono, string? Direccion,
     Genero? Genero, string? FotoUrl, Rol Rol)
@@ -23,8 +29,7 @@ public class RegistroValidator : AbstractValidator<RegistroDto>
     {
         RuleFor(x => x.Nombre).NombrePropio("tu nombre");
         RuleFor(x => x.Apellido).NombrePropio("tu apellido");
-        RuleFor(x => x.Email).Texto("tu correo", 150)
-            .Matches(@"^\s*[^@\s]+@[^@\s]+\.[^@\s]{2,}\s*$").WithMessage("Escribe un correo válido, por ejemplo nombre@correo.com.");
+        RuleFor(x => x.Email).Correo();
         RuleFor(x => x.Clave).Clave();
     }
 }
@@ -59,7 +64,21 @@ public class CambioClaveValidator : AbstractValidator<CambioClaveDto>
     }
 }
 
-public class CuentasServicio(IContexto db, IHasherDeClaves hasher, IAlmacenDeImagenes imagenes)
+public class RecuperarValidator : AbstractValidator<RecuperarDto>
+{
+    public RecuperarValidator() => RuleFor(x => x.Email).Correo();
+}
+
+public class RestablecerValidator : AbstractValidator<RestablecerDto>
+{
+    public RestablecerValidator()
+    {
+        RuleFor(x => x.Token).NotEmpty().MaximumLength(100).WithMessage("El enlace no es válido.");
+        RuleFor(x => x.ClaveNueva).Clave();
+    }
+}
+
+public class CuentasServicio(IContexto db, IHasherDeClaves hasher, IAlmacenDeImagenes imagenes, ICorreos correos, IOptions<OpcionesTienda> tienda)
 {
     private static string? _hashFicticio;
 
@@ -142,11 +161,57 @@ public class CuentasServicio(IContexto db, IHasherDeClaves hasher, IAlmacenDeIma
         var usuario = await ObtenerAsync(id, ct);
         if (!hasher.Coincide(usuario.PasswordHash, datos.ClaveActual))
             throw new ReglaDeNegocioException("La contraseña actual no es correcta.");
-        usuario.PasswordHash = hasher.Crear(datos.ClaveNueva);
-        usuario.SelloSeguridad = Guid.NewGuid();
+        usuario.CambiarClave(hasher.Crear(datos.ClaveNueva));
         await db.SaveChangesAsync(ct);
         return usuario;
     }
+
+    public async Task PedirRecuperacionAsync(RecuperarDto datos, CancellationToken ct)
+    {
+        if (!correos.Disponible)
+            throw new ReglaDeNegocioException("La recuperación por correo no está disponible ahora. Escríbenos por WhatsApp.");
+
+        var email = Normalizar(datos.Email);
+        var ahora = DateTime.UtcNow;
+        var usuario = await db.Usuarios.FirstOrDefaultAsync(u => u.Email == email, ct);
+        if (usuario?.PuedePedirRecuperacion(ahora) != true) return;
+
+        var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+        usuario.PedirRecuperacion(Huella(token), ahora);
+        await db.SaveChangesAsync(ct);
+        correos.Encolar(CorreoDeRecuperacion(usuario, token));
+    }
+
+    public async Task RestablecerClaveAsync(RestablecerDto datos, CancellationToken ct)
+    {
+        var huella = Huella(datos.Token);
+        var usuario = await db.Usuarios.FirstOrDefaultAsync(u => u.RecuperacionHash == huella, ct);
+        if (usuario?.RecuperacionVigente(DateTime.UtcNow) != true)
+            throw new ReglaDeNegocioException("Este enlace ya se usó o venció. Pide uno nuevo.");
+        usuario.CambiarClave(hasher.Crear(datos.ClaveNueva));
+        await db.SaveChangesAsync(ct);
+    }
+
+    private Correo CorreoDeRecuperacion(Usuario usuario, string token)
+    {
+        var enlace = $"{tienda.Value.UrlPublica.TrimEnd('/')}/restablecer#{token}";
+        var minutos = (int)Usuario.VigenciaDeRecuperacion.TotalMinutes;
+        var aviso = $"El enlace vence en {minutos} minutos y solo sirve una vez. Si no lo pediste, ignora este correo: tu contraseña sigue igual.";
+        return new Correo(usuario.Email, usuario.NombreCompleto, $"Cambia tu contraseña de {tienda.Value.Nombre}",
+            $"Hola, {usuario.Nombre}.\n\nAbre este enlace para elegir una contraseña nueva:\n{enlace}\n\n{aviso}\n\n{tienda.Value.Nombre}\n{tienda.Value.Direccion}",
+            $"""
+            <div style="max-width:480px;margin:0 auto;padding:32px 24px;font-family:Arial,sans-serif;font-size:16px;line-height:1.5;color:#15181f">
+              <p style="margin:0 0 24px;font-size:24px;font-weight:bold;color:#1f4fff">{WebUtility.HtmlEncode(tienda.Value.Nombre)}</p>
+              <p>Hola, {WebUtility.HtmlEncode(usuario.Nombre)}.</p>
+              <p>Recibimos una solicitud para cambiar tu contraseña.</p>
+              <p style="margin:28px 0"><a href="{WebUtility.HtmlEncode(enlace)}" style="display:inline-block;padding:14px 24px;border-radius:12px;background:#1f4fff;color:#ffffff;font-weight:bold;text-decoration:none">Elegir una contraseña nueva</a></p>
+              <p style="color:#4a5160">{aviso}</p>
+              <p style="margin-top:32px;font-size:14px;color:#4a5160">{WebUtility.HtmlEncode(tienda.Value.Direccion)}</p>
+            </div>
+            """);
+    }
+
+    private static string Huella(string token) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 
     private static string Normalizar(string email) => email.Trim().ToLowerInvariant();
     private static string? VacioANulo(string? texto) => string.IsNullOrWhiteSpace(texto) ? null : texto.Trim();

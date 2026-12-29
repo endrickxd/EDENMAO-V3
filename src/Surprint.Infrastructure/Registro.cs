@@ -24,6 +24,10 @@ public static class Registro
         servicios.AddSingleton<IHasherDeClaves, HasherDeClaves>();
         servicios.AddSingleton<IAlmacenDeImagenes>(new AlmacenLocal(carpetaDeImagenes));
         servicios.AddSingleton<IGeneradorDeFactura, FacturaPdf>();
+        servicios.Configure<OpcionesCorreo>(config.GetSection("Correo"));
+        servicios.AddSingleton<ColaDeCorreos>();
+        servicios.AddSingleton<ICorreos>(s => s.GetRequiredService<ColaDeCorreos>());
+        servicios.AddHostedService<EnvioDeCorreos>();
         servicios.AddScoped<Semilla>();
         return servicios;
     }

@@ -446,6 +446,13 @@ namespace Surprint.Infrastructure.Datos.Migraciones
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
 
+                    b.Property<string>("RecuperacionHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime?>("RecuperacionPedida")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("Rol")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -462,6 +469,8 @@ namespace Surprint.Infrastructure.Datos.Migraciones
 
                     b.HasIndex("Email")
                         .IsUnique();
+
+                    b.HasIndex("RecuperacionHash");
 
                     b.ToTable("Usuarios");
                 });

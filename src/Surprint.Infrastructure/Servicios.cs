@@ -78,7 +78,8 @@ public class FacturaPdf(IOptions<OpcionesTienda> opciones) : IGeneradorDeFactura
             fila.RelativeItem().Column(c =>
             {
                 c.Item().Text(_tienda.Nombre).FontSize(26).Bold().FontColor(Azul);
-                c.Item().Text($"{_tienda.Ciudad}, WhatsApp {_tienda.Whatsapp}").FontColor(Gris);
+                c.Item().Text(_tienda.Direccion).FontColor(Gris);
+                c.Item().Text($"WhatsApp {_tienda.Whatsapp}").FontColor(Gris);
             });
             fila.ConstantItem(200).AlignRight().Column(c =>
             {

@@ -26,6 +26,16 @@ public static class Endpoints
             await Sesion.IniciarAsync(http, usuario);
             return UsuarioDto.De(usuario);
         }).Validar<LoginDto>().RequireRateLimiting(Politicas.Acceso);
+        auth.MapPost("/recuperar", async (RecuperarDto datos, CuentasServicio s, CancellationToken ct) =>
+        {
+            await s.PedirRecuperacionAsync(datos, ct);
+            return Results.Accepted();
+        }).Validar<RecuperarDto>().RequireRateLimiting(Politicas.Acceso);
+        auth.MapPost("/restablecer", async (RestablecerDto datos, CuentasServicio s, CancellationToken ct) =>
+        {
+            await s.RestablecerClaveAsync(datos, ct);
+            return Results.NoContent();
+        }).Validar<RestablecerDto>().RequireRateLimiting(Politicas.Acceso);
         auth.MapPost("/salir", async (HttpContext http) =>
         {
             await http.SignOutAsync();
@@ -58,6 +68,10 @@ public static class Endpoints
         {
             o.Value.Nombre,
             o.Value.Ciudad,
+            o.Value.Direccion,
+            o.Value.Horario,
+            o.Value.Coordenadas,
+            o.Value.Instagram,
             o.Value.Whatsapp,
             o.Value.MapaUrl,
             o.Value.PorcentajeItbis,

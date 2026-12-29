@@ -41,5 +41,32 @@ public class Usuario : Entidad
         BloqueadoHasta = null;
     }
 
+    public string? RecuperacionHash { get; private set; }
+    public DateTime? RecuperacionPedida { get; private set; }
+
+    public static readonly TimeSpan VigenciaDeRecuperacion = TimeSpan.FromMinutes(30);
+    public static readonly TimeSpan EsperaEntreCorreos = TimeSpan.FromMinutes(1);
+
+    public bool PuedePedirRecuperacion(DateTime ahora) =>
+        Activo && (RecuperacionPedida is null || ahora - RecuperacionPedida >= EsperaEntreCorreos);
+
+    public bool RecuperacionVigente(DateTime ahora) =>
+        Activo && RecuperacionHash is not null && ahora - RecuperacionPedida < VigenciaDeRecuperacion;
+
+    public void PedirRecuperacion(string hash, DateTime ahora)
+    {
+        RecuperacionHash = hash;
+        RecuperacionPedida = ahora;
+    }
+
+    public void CambiarClave(string passwordHash)
+    {
+        PasswordHash = passwordHash;
+        SelloSeguridad = Guid.NewGuid();
+        RecuperacionHash = null;
+        RecuperacionPedida = null;
+        RegistrarAcceso();
+    }
+
     public string NombreCompleto => $"{Nombre} {Apellido}";
 }

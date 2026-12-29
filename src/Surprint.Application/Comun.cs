@@ -29,6 +29,14 @@ public interface IAlmacenDeImagenes
     bool EsPropia(string url);
 }
 
+public record Correo(string Para, string Nombre, string Asunto, string Texto, string Html);
+
+public interface ICorreos
+{
+    bool Disponible { get; }
+    void Encolar(Correo correo);
+}
+
 public interface IGeneradorDeFactura
 {
     byte[] CrearPdf(Pedido pedido);
@@ -38,6 +46,10 @@ public class OpcionesTienda
 {
     public string Nombre { get; set; } = "SurPrint";
     public string Ciudad { get; set; } = "";
+    public string Direccion { get; set; } = "";
+    public string Horario { get; set; } = "";
+    public string Coordenadas { get; set; } = "";
+    public string Instagram { get; set; } = "";
     public string MapaUrl { get; set; } = "";
     public string Whatsapp { get; set; } = "";
     public decimal PorcentajeItbis { get; set; } = 18;
@@ -66,6 +78,10 @@ public static class Reglas
         .MaximumLength(100).WithMessage("Usa 100 caracteres como máximo.")
         .Matches("[A-Za-zÁ-ú]").WithMessage("Incluye al menos una letra.")
         .Matches("[0-9]").WithMessage("Incluye al menos un número.");
+
+    public static IRuleBuilderOptions<T, string> Correo<T>(this IRuleBuilder<T, string> regla) => regla
+        .Texto("tu correo", 150)
+        .Matches(@"^\s*[^@\s]+@[^@\s]+\.[^@\s]{2,}\s*$").WithMessage("Escribe un correo válido, por ejemplo nombre@correo.com.");
 
     public static IRuleBuilderOptions<T, string> NombrePropio<T>(this IRuleBuilder<T, string> regla, string campo) => regla
         .Texto(campo, 50)

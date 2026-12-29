@@ -39,6 +39,8 @@ public class SurprintDbContext(DbContextOptions<SurprintDbContext> opciones) : D
             e.Property(u => u.Telefono).HasMaxLength(30);
             e.Property(u => u.Direccion).HasMaxLength(200);
             e.Property(u => u.FotoUrl).HasMaxLength(100);
+            e.Property(u => u.RecuperacionHash).HasMaxLength(64);
+            e.HasIndex(u => u.RecuperacionHash);
         });
         m.Entity<Categoria>(e =>
         {
