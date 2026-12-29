@@ -13,7 +13,6 @@ using Surprint.Infrastructure.Datos;
 
 namespace Surprint.Tests;
 
-/// <summary>Levanta la API real sobre SQLite en memoria, con los datos de demostración.</summary>
 public sealed class Aplicacion : WebApplicationFactory<Program>
 {
     public const string Clave = "Prueba1234";
@@ -67,8 +66,9 @@ public class ApiTests(Aplicacion app) : IClassFixture<Aplicacion>, IAsyncLifetim
     public Task InitializeAsync() => app.PrepararAsync();
     public Task DisposeAsync() => Task.CompletedTask;
 
-    private static object Pedido(int productoId, int tecnicaId, int cantidad = 2, string? medida = null) => new
+    private static object Pedido(int productoId, int tecnicaId, int cantidad = 2, string? medida = null, Guid? clave = null) => new
     {
+        claveSolicitud = clave ?? Guid.NewGuid(),
         telefono = "809-555-0101",
         direccion = "Calle 1, Barahona",
         lineas = new[] { new { productoId, tecnicaId, cantidad, color = "#FFFFFF", medida, texto = "Hola" } }
@@ -146,7 +146,7 @@ public class ApiTests(Aplicacion app) : IClassFixture<Aplicacion>, IAsyncLifetim
         var stock = taza.GetProperty("stock").GetInt32();
 
         var pedido = await Json(await cliente.PostAsJsonAsync("/api/pedidos", Pedido(id, tecnica)));
-        Assert.Equal(1062m, pedido.GetProperty("total").GetDecimal()); // 2 x (350 + 100) + 18 %
+        Assert.Equal(1062m, pedido.GetProperty("total").GetDecimal());
         Assert.Equal(stock - 2, (await Producto(cliente, "Taza de 11 oz")).GetProperty("stock").GetInt32());
 
         var ruta = $"/api/admin/pedidos/{pedido.GetProperty("codigo").GetString()}";
@@ -221,6 +221,61 @@ public class ApiTests(Aplicacion app) : IClassFixture<Aplicacion>, IAsyncLifetim
         (await admin.PutAsync($"/api/admin/clientes/{id}/activo?activo=false", null)).EnsureSuccessStatusCode();
         Assert.Equal(HttpStatusCode.Unauthorized, (await uno.GetAsync("/api/pedidos")).StatusCode);
     }
+
+    [Fact]
+    public async Task Cinco_claves_malas_bloquean_la_cuenta()
+    {
+        var http = app.Anonimo();
+        var datos = new { nombre = "Leo", apellido = "Cruz", email = "leo@correo.com", clave = "segura123" };
+        await Json(await http.PostAsJsonAsync("/api/auth/registro", datos));
+        for (var i = 1; i <= 4; i++)
+            Assert.Equal(HttpStatusCode.Unauthorized, (await app.Anonimo().PostAsJsonAsync("/api/auth/entrar", new { datos.email, clave = "mala12345" })).StatusCode);
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await app.Anonimo().PostAsJsonAsync("/api/auth/entrar", new { datos.email, clave = "mala12345" })).StatusCode);
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await app.Anonimo().PostAsJsonAsync("/api/auth/entrar", new { datos.email, datos.clave })).StatusCode);
+    }
+
+    [Fact]
+    public async Task Repetir_la_misma_solicitud_no_duplica_pedido_ni_factura()
+    {
+        var cliente = await app.EntrarAsync("edward");
+        var taza = await Producto(cliente, "Taza alta de 17 oz");
+        var cuerpo = Pedido(taza.GetProperty("id").GetInt32(), taza.GetProperty("tecnicas")[0].GetProperty("id").GetInt32(), 1);
+        var antes = (await cliente.GetFromJsonAsync<JsonElement>("/api/pedidos")).GetArrayLength();
+        var uno = await Json(await cliente.PostAsJsonAsync("/api/pedidos", cuerpo));
+        var dos = await Json(await cliente.PostAsJsonAsync("/api/pedidos", cuerpo));
+        Assert.Equal(uno.GetProperty("facturaNumero").GetString(), dos.GetProperty("facturaNumero").GetString());
+        Assert.Equal(uno.GetProperty("facturaUrl").GetString(), dos.GetProperty("facturaUrl").GetString());
+        Assert.Equal(antes + 1, (await cliente.GetFromJsonAsync<JsonElement>("/api/pedidos")).GetArrayLength());
+        Assert.Equal(taza.GetProperty("stock").GetInt32() - 1, (await Producto(cliente, "Taza alta de 17 oz")).GetProperty("stock").GetInt32());
+    }
+
+    [Fact]
+    public async Task Un_cliente_deja_una_sola_resena_por_producto()
+    {
+        var endrick = await app.EntrarAsync("endrick");
+        var id = (await Producto(endrick, "Taza de 11 oz")).GetProperty("id").GetInt32();
+        var ruta = $"/api/productos/{id}/resena";
+        Assert.Equal(HttpStatusCode.Unauthorized, (await app.Anonimo().PutAsJsonAsync(ruta, new { estrellas = 5, comentario = "Me encantó mucho" })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await endrick.PutAsJsonAsync(ruta, new { estrellas = 6, comentario = "corto" })).StatusCode);
+        (await endrick.PutAsJsonAsync(ruta, new { estrellas = 2, comentario = "Llegó con retraso" })).EnsureSuccessStatusCode();
+        (await endrick.PutAsJsonAsync(ruta, new { estrellas = 4, comentario = "Lo resolvieron rápido" })).EnsureSuccessStatusCode();
+
+        var resena = Assert.Single((await endrick.GetFromJsonAsync<JsonElement>($"/api/productos/{id}/resenas")).EnumerateArray());
+        Assert.Equal(4, resena.GetProperty("estrellas").GetInt32());
+        Assert.True(resena.GetProperty("compraVerificada").GetBoolean());
+        Assert.Equal(4, (await Producto(endrick, "Taza de 11 oz")).GetProperty("calificacion").GetDouble());
+
+        var borrar = $"/api/resenas/{resena.GetProperty("id").GetInt32()}";
+        Assert.Equal(HttpStatusCode.NotFound, (await (await app.EntrarAsync("masuel")).DeleteAsync(borrar)).StatusCode);
+        (await (await app.EntrarAsync("admin")).DeleteAsync(borrar)).EnsureSuccessStatusCode();
+    }
+
+    [Theory]
+    [InlineData("Ana123", "ana@correo.com")]
+    [InlineData("Ana", "ana@correo")]
+    [InlineData("---", "ana@correo.com")]
+    public async Task El_registro_rechaza_nombres_y_correos_mal_escritos(string nombre, string email) =>
+        Assert.Equal(HttpStatusCode.BadRequest, (await app.Anonimo().PostAsJsonAsync("/api/auth/registro", new { nombre, apellido = "Paz", email, clave = "segura123" })).StatusCode);
 
     [Fact]
     public async Task El_administrador_gestiona_el_catalogo()

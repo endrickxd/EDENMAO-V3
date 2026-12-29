@@ -10,7 +10,6 @@ using Surprint.Domain.Entidades;
 
 namespace Surprint.Infrastructure;
 
-/// <summary>PBKDF2 con sal por usuario, a través del hasher de ASP.NET Core Identity.</summary>
 public class HasherDeClaves : IHasherDeClaves
 {
     private static readonly PasswordHasher<object> Hasher = new();
@@ -33,7 +32,6 @@ public class AlmacenLocal(string carpeta) : IAlmacenDeImagenes
         await contenido.CopyToAsync(memoria, ct);
         if (memoria.Length > TamanoMaximo) throw new ReglaDeNegocioException("La imagen supera los 5 MB.");
 
-        // La extensión sale del contenido real, no del nombre que envía el navegador.
         var bytes = memoria.ToArray();
         var extension = Extension(bytes)
             ?? throw new ReglaDeNegocioException("Usa una imagen PNG, JPG o WebP.");
@@ -86,7 +84,6 @@ public class FacturaPdf(IOptions<OpcionesTienda> opciones) : IGeneradorDeFactura
             {
                 c.Item().AlignRight().Text($"Factura {pedido.Factura.Numero}").FontSize(14).Bold();
                 c.Item().AlignRight().Text($"Pedido {pedido.Codigo}");
-                // República Dominicana está en UTC-4 todo el año.
                 c.Item().AlignRight().Text(pedido.Factura.FechaEmision.AddHours(-4).ToString("d 'de' MMMM 'de' yyyy", Cultura));
             });
         });

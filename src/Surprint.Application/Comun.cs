@@ -4,7 +4,6 @@ using Surprint.Domain.Entidades;
 
 namespace Surprint.Application;
 
-/// <summary>Acceso a datos que necesitan los casos de uso. Lo implementa Infrastructure.</summary>
 public interface IContexto
 {
     DbSet<Usuario> Usuarios { get; }
@@ -12,6 +11,8 @@ public interface IContexto
     DbSet<Tecnica> Tecnicas { get; }
     DbSet<Producto> Productos { get; }
     DbSet<Pedido> Pedidos { get; }
+    DbSet<Resena> Resenas { get; }
+    void Descartar();
     Task<int> SaveChangesAsync(CancellationToken ct = default);
 }
 
@@ -23,10 +24,8 @@ public interface IHasherDeClaves
 
 public interface IAlmacenDeImagenes
 {
-    /// <summary>Valida que el contenido sea PNG, JPG o WebP y devuelve la URL pública.</summary>
     Task<string> GuardarAsync(Stream contenido, CancellationToken ct = default);
 
-    /// <summary>Indica si la URL corresponde a un archivo guardado por este almacén.</summary>
     bool EsPropia(string url);
 }
 
@@ -39,16 +38,18 @@ public class OpcionesTienda
 {
     public string Nombre { get; set; } = "SurPrint";
     public string Ciudad { get; set; } = "";
+    public string MapaUrl { get; set; } = "";
     public string Whatsapp { get; set; } = "";
     public decimal PorcentajeItbis { get; set; } = 18;
 
-    /// <summary>Dirección pública del sitio, usada en los enlaces que salen por WhatsApp.</summary>
     public string UrlPublica { get; set; } = "";
 }
 
 public class NoEncontradoException(string mensaje) : Exception(mensaje);
 
 public class CredencialesException(string mensaje) : Exception(mensaje);
+
+public class BloqueoException(string mensaje) : Exception(mensaje);
 
 public static class Reglas
 {
@@ -65,6 +66,12 @@ public static class Reglas
         .MaximumLength(100).WithMessage("Usa 100 caracteres como máximo.")
         .Matches("[A-Za-zÁ-ú]").WithMessage("Incluye al menos una letra.")
         .Matches("[0-9]").WithMessage("Incluye al menos un número.");
+
+    public static IRuleBuilderOptions<T, string> NombrePropio<T>(this IRuleBuilder<T, string> regla, string campo) => regla
+        .Texto(campo, 50)
+        .Must(t => string.IsNullOrWhiteSpace(t) || t.Trim().All(c => char.IsLetter(c) || c is ' ' or '.' or '-' or '\''))
+        .WithMessage("Usa solo letras.")
+        .Must(t => string.IsNullOrWhiteSpace(t) || t.Any(char.IsLetter)).WithMessage("Usa solo letras.");
 
     public static IRuleBuilderOptions<T, string> Texto<T>(this IRuleBuilder<T, string> regla, string campo, int maximo) => regla
         .NotEmpty().WithMessage($"Escribe {campo}.")

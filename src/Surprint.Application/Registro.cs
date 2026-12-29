@@ -9,5 +9,6 @@ public static class Registro
         .AddScoped<CuentasServicio>()
         .AddScoped<CatalogoServicio>()
         .AddScoped<PedidosServicio>()
+        .AddScoped<ResenasServicio>()
         .AddValidatorsFromAssembly(typeof(Registro).Assembly);
 }

@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Options;
 using Surprint.Application;
+using Surprint.Domain.Entidades;
 using Surprint.Infrastructure;
 
 namespace Surprint.Api;
@@ -30,14 +31,12 @@ public static class Endpoints
             await http.SignOutAsync();
             return Results.NoContent();
         });
-        // Sin sesión responde null en lugar de 401: visitar el sitio sin cuenta es normal.
         auth.MapGet("/yo", async (ClaimsPrincipal yo, CuentasServicio s, CancellationToken ct) =>
             Results.Json(yo.Identity?.IsAuthenticated == true ? UsuarioDto.De(await s.ObtenerAsync(yo.IdUsuario(), ct)) : null));
 
         var perfil = app.MapGroup("/api/perfil").WithTags("Perfil").RequireAuthorization();
         perfil.MapPut("/", (PerfilDto datos, ClaimsPrincipal yo, CuentasServicio s, CancellationToken ct) =>
             s.ActualizarPerfilAsync(yo.IdUsuario(), datos, ct)).Validar<PerfilDto>();
-        // La cookie SameSite=Strict protege estas subidas, así que no hace falta el token antifalsificación.
         perfil.MapPost("/foto", async (IFormFile archivo, ClaimsPrincipal yo, CuentasServicio s, CancellationToken ct) =>
         {
             await using var foto = archivo.OpenReadStream();
@@ -60,6 +59,7 @@ public static class Endpoints
             o.Value.Nombre,
             o.Value.Ciudad,
             o.Value.Whatsapp,
+            o.Value.MapaUrl,
             o.Value.PorcentajeItbis,
             EnlaceWhatsapp = EnlaceWhatsapp.Crear(o.Value.Whatsapp, $"Hola {o.Value.Nombre}, quiero hacer una consulta.")
         });
@@ -67,13 +67,19 @@ public static class Endpoints
         tienda.MapGet("/productos", (CatalogoServicio s, CancellationToken ct) => s.ProductosAsync(ct));
         tienda.MapGet("/productos/{id:int}", (int id, CatalogoServicio s, CancellationToken ct) => s.ProductoAsync(id, ct));
 
+        tienda.MapGet("/productos/{id:int}/resenas", (int id, ResenasServicio s, CancellationToken ct) => s.DelProductoAsync(id, ct));
+        tienda.MapGet("/resenas", (ResenasServicio s, CancellationToken ct) => s.RecientesAsync(ct));
+        tienda.MapPut("/productos/{id:int}/resena", (int id, GuardarResenaDto datos, ClaimsPrincipal yo, ResenasServicio s, CancellationToken ct) =>
+            s.GuardarAsync(id, yo.IdUsuario(), datos, ct)).Validar<GuardarResenaDto>().RequireAuthorization(Politicas.Cliente);
+        tienda.MapDelete("/resenas/{id:int}", (int id, ClaimsPrincipal yo, ResenasServicio s, CancellationToken ct) =>
+            s.EliminarAsync(id, yo.IsInRole(nameof(Rol.Administrador)) ? null : yo.IdUsuario(), ct)).RequireAuthorization();
+
         tienda.MapPost("/imagenes", async (IFormFile archivo, IAlmacenDeImagenes imagenes, CancellationToken ct) =>
         {
             await using var contenido = archivo.OpenReadStream();
             return new { Url = await imagenes.GuardarAsync(contenido, ct) };
         }).RequireAuthorization().DisableAntiforgery().WithRequestSizeLimit(LimiteDeSubida);
 
-        // Público a propósito: el enlace con token es lo que se comparte por WhatsApp.
         tienda.MapGet("/facturas/{token:guid}", async (Guid token, PedidosServicio s, HttpContext http, CancellationToken ct) =>
         {
             var (nombre, pdf) = await s.FacturaAsync(token, ct);

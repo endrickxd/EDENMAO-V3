@@ -8,12 +8,13 @@ namespace Surprint.Application;
 
 public record LineaNuevaDto(int ProductoId, int? TecnicaId, int Cantidad, string? Color, string? Medida,
     string? Texto, string? DisenoUrl);
-public record PedidoNuevoDto(string Telefono, string Direccion, string? Notas, List<LineaNuevaDto> Lineas);
+public record PedidoNuevoDto(string Telefono, string Direccion, string? Notas, List<LineaNuevaDto> Lineas,
+    Guid ClaveSolicitud);
 public record AvanceDto(string? Nota, string? PruebaUrl);
 public record ComentarioDto(string Comentario);
 public record MotivoDto(string? Motivo);
 
-public record LineaDto(string Producto, Silueta Silueta, string? Tecnica, decimal PrecioUnitario, int Cantidad,
+public record LineaDto(int ProductoId, string Producto, Silueta Silueta, string? Tecnica, decimal PrecioUnitario, int Cantidad,
     decimal Importe, string? Color, string? Medida, string? Texto, string? DisenoUrl);
 public record CambioDto(EstadoPedido Estado, string? Nota, DateTime Fecha);
 public record PedidoResumenDto(string Codigo, EstadoPedido Estado, DateTime Fecha, decimal Total, int Unidades,
@@ -36,6 +37,7 @@ public class PedidoNuevoValidator : AbstractValidator<PedidoNuevoDto>
     {
         RuleFor(x => x.Telefono).NotEmpty().WithMessage("Escribe un teléfono para avisarte.");
         RuleFor(x => x.Telefono).Telefono().When(x => !string.IsNullOrEmpty(x.Telefono));
+        RuleFor(x => x.ClaveSolicitud).NotEmpty().WithMessage("Recarga la página e inténtalo de nuevo.");
         RuleFor(x => x.Direccion).Texto("la dirección de entrega", 200);
         RuleFor(x => x.Notas).MaximumLength(500).WithMessage("Usa 500 caracteres como máximo.");
         RuleFor(x => x.Lineas).NotEmpty().WithMessage("Añade al menos un producto.")
@@ -77,17 +79,36 @@ public class PedidosServicio(IContexto db, IGeneradorDeFactura facturas, IOption
 
     public async Task<PedidoDto> CrearAsync(int clienteId, PedidoNuevoDto datos, CancellationToken ct)
     {
+        for (var intento = 1; ; intento++)
+        {
+            var existente = await Completos().FirstOrDefaultAsync(
+                p => p.ClienteId == clienteId && p.ClaveSolicitud == datos.ClaveSolicitud, ct);
+            if (existente is not null) return ADto(existente);
+
+            try
+            {
+                return await IntentarCrearAsync(clienteId, datos, ct);
+            }
+            catch (DbUpdateException) when (intento < 4)
+            {
+                db.Descartar();
+            }
+        }
+    }
+
+    private async Task<PedidoDto> IntentarCrearAsync(int clienteId, PedidoNuevoDto datos, CancellationToken ct)
+    {
         var cliente = await db.Usuarios.FirstAsync(u => u.Id == clienteId, ct);
         var ids = datos.Lineas.Select(l => l.ProductoId).Distinct().ToList();
         var productos = await db.Productos.Include(p => p.Tecnicas)
             .Where(p => ids.Contains(p.Id)).ToDictionaryAsync(p => p.Id, ct);
-
-        // Los precios salen siempre de la base de datos, nunca de lo que envía el navegador.
         var lineas = datos.Lineas.Select(l => CrearLinea(l, productos)).ToList();
 
-        var correlativo = (await db.Pedidos.IgnoreQueryFilters().MaxAsync(p => (int?)p.Id, ct) ?? 0) + 1;
+        var ultimo = await db.Pedidos.IgnoreQueryFilters().MaxAsync(p => (string?)p.Codigo, ct);
+        var correlativo = ultimo is null ? 1 : int.Parse(ultimo[3..]) + 1;
         var pedido = new Pedido($"SP-{correlativo:D6}", cliente, datos.Telefono.Trim(), datos.Direccion.Trim(),
-            string.IsNullOrWhiteSpace(datos.Notas) ? null : datos.Notas.Trim(), lineas, _tienda.PorcentajeItbis);
+            string.IsNullOrWhiteSpace(datos.Notas) ? null : datos.Notas.Trim(), lineas, _tienda.PorcentajeItbis,
+            datos.ClaveSolicitud);
         db.Pedidos.Add(pedido);
         await db.SaveChangesAsync(ct);
         return ADto(pedido);
@@ -134,7 +155,6 @@ public class PedidosServicio(IContexto db, IGeneradorDeFactura facturas, IOption
             p.Lineas.Sum(l => l.Cantidad), p.Cliente.NombreCompleto, p.Cliente.FotoUrl, p.SiguientePasoDelTaller))];
     }
 
-    /// <param name="clienteId">Si se indica, solo encuentra pedidos de ese cliente.</param>
     public async Task<PedidoDto> ObtenerAsync(string codigo, int? clienteId, CancellationToken ct) =>
         ADto(await BuscarAsync(codigo, clienteId, ct));
 
@@ -200,7 +220,6 @@ public class PedidosServicio(IContexto db, IGeneradorDeFactura facturas, IOption
         await Completos().FirstOrDefaultAsync(p => p.Codigo == codigo && (clienteId == null || p.ClienteId == clienteId), ct)
         ?? throw new NoEncontradoException("No encontramos ese pedido.");
 
-    // Incluye productos retirados del catálogo: los pedidos viejos deben seguir viéndose completos.
     private IQueryable<Pedido> Completos() => db.Pedidos.IgnoreQueryFilters().Where(p => !p.Eliminado)
         .Include(p => p.Cliente).Include(p => p.Factura).Include(p => p.Historial)
         .Include(p => p.Lineas).ThenInclude(l => l.Producto);
@@ -212,7 +231,7 @@ public class PedidosServicio(IContexto db, IGeneradorDeFactura facturas, IOption
         return new PedidoDto(p.Codigo, p.Estado, p.FechaRegistro, p.Cliente.NombreCompleto, p.Telefono, p.Direccion,
             p.Notas, p.PruebaUrl, p.Subtotal, p.PorcentajeItbis, p.Itbis, p.Total, p.SePuedeCancelar,
             p.SiguientePasoDelTaller,
-            [.. p.Lineas.Select(l => new LineaDto(l.NombreProducto, l.Producto.Silueta, l.NombreTecnica,
+            [.. p.Lineas.Select(l => new LineaDto(l.ProductoId, l.NombreProducto, l.Producto.Silueta, l.NombreTecnica,
                 l.PrecioUnitario, l.Cantidad, l.Importe, l.Color, l.Medida, l.Texto, l.DisenoUrl))],
             [.. p.Historial.OrderBy(h => h.Id).Select(h => new CambioDto(h.Estado, h.Nota, h.Fecha))],
             p.Factura.Numero, facturaUrl,
@@ -226,7 +245,6 @@ public static class EnlaceWhatsapp
     public static string Crear(string telefono, string mensaje)
     {
         var digitos = new string([.. telefono.Where(char.IsDigit)]);
-        // Los números dominicanos se escriben con 10 dígitos; WhatsApp exige el código de país.
         if (digitos.Length == 10) digitos = "1" + digitos;
         return $"https://wa.me/{digitos}?text={Uri.EscapeDataString(mensaje)}";
     }

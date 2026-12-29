@@ -46,7 +46,7 @@ public class PedidoTests
     {
         var pedido = Crear();
         pedido.Avanzar(null, null);
-        Assert.Throws<ReglaDeNegocioException>(() => pedido.Avanzar(null, null)); // falta el boceto
+        Assert.Throws<ReglaDeNegocioException>(() => pedido.Avanzar(null, null));
         pedido.Avanzar(null, "/uploads/x.png");
         Assert.Throws<ReglaDeNegocioException>(() => pedido.Avanzar(null, null));
         Assert.Equal(EstadoPedido.EsperandoAprobacion, pedido.Estado);

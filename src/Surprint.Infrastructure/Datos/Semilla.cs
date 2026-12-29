@@ -5,7 +5,6 @@ using Surprint.Domain.Entidades;
 
 namespace Surprint.Infrastructure.Datos;
 
-/// <summary>Datos de demostración. Solo se ejecuta en desarrollo y sobre una base vacía.</summary>
 public class Semilla(SurprintDbContext db, IHasherDeClaves hasher, IAlmacenDeImagenes imagenes, IOptions<OpcionesTienda> tienda)
 {
     public async Task SembrarAsync(string clave)
@@ -35,7 +34,7 @@ public class Semilla(SurprintDbContext db, IHasherDeClaves hasher, IAlmacenDeIma
         Nombre = nombre,
         Apellido = apellido,
         Telefono = telefono,
-        Direccion = "Barahona, República Dominicana",
+        Direccion = "Villa Jaragua, Bahoruco",
         Rol = rol,
         PasswordHash = hasher.Crear(clave)
     };
@@ -104,7 +103,7 @@ public class Semilla(SurprintDbContext db, IHasherDeClaves hasher, IAlmacenDeIma
         var boceto = await FotoAsync("boceto");
         var numero = 0;
 
-        Crear(edward, 3, L(p[3], 12, "#1B2A5C", "L", "Barahona FC"), L(p[7], 12, "#1B2A5C", null, "BFC"));
+        Crear(edward, 3, L(p[3], 12, "#1B2A5C", "L", "Jaragua FC"), L(p[7], 12, "#1B2A5C", null, "JFC"));
         Crear(masuel, 2, L(p[0], 2, "#17181C", "M", "Aventura"));
         Crear(endrick, 6, L(p[4], 4, "#FFFFFF", null, "Feliz día"));
         Crear(endrick, 0, L(p[9], 3, "#FFFFFF", "18 x 24 pulg", "Gran apertura"));

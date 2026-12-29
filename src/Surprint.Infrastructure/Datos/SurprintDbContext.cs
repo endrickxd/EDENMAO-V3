@@ -12,6 +12,9 @@ public class SurprintDbContext(DbContextOptions<SurprintDbContext> opciones) : D
     public DbSet<Tecnica> Tecnicas => Set<Tecnica>();
     public DbSet<Producto> Productos => Set<Producto>();
     public DbSet<Pedido> Pedidos => Set<Pedido>();
+    public DbSet<Resena> Resenas => Set<Resena>();
+
+    public void Descartar() => ChangeTracker.Clear();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder c)
     {
@@ -55,7 +58,6 @@ public class SurprintDbContext(DbContextOptions<SurprintDbContext> opciones) : D
             e.Property(p => p.Nombre).HasMaxLength(80);
             e.Property(p => p.Descripcion).HasMaxLength(300);
             e.Property(p => p.ImagenUrl).HasMaxLength(100);
-            // Si dos pedidos compiten por las últimas unidades, el segundo falla en vez de vender de más.
             e.Property(p => p.Stock).IsConcurrencyToken();
             e.HasOne(p => p.Categoria).WithMany(c => c.Productos).OnDelete(DeleteBehavior.Restrict);
         });
@@ -63,6 +65,7 @@ public class SurprintDbContext(DbContextOptions<SurprintDbContext> opciones) : D
         {
             e.HasQueryFilter(p => !p.Eliminado);
             e.HasIndex(p => p.Codigo).IsUnique();
+            e.HasIndex(p => new { p.ClienteId, p.ClaveSolicitud }).IsUnique();
             e.Property(p => p.Codigo).HasMaxLength(20);
             e.Property(p => p.Estado).IsConcurrencyToken();
             e.Property(p => p.Telefono).HasMaxLength(30);
@@ -84,6 +87,13 @@ public class SurprintDbContext(DbContextOptions<SurprintDbContext> opciones) : D
             e.Property(l => l.Texto).HasMaxLength(60);
             e.Property(l => l.DisenoUrl).HasMaxLength(100);
             e.HasOne(l => l.Producto).WithMany().OnDelete(DeleteBehavior.Restrict);
+        });
+        m.Entity<Resena>(e =>
+        {
+            e.HasIndex(r => new { r.ProductoId, r.UsuarioId }).IsUnique();
+            e.Property(r => r.Comentario).HasMaxLength(500);
+            e.HasOne<Producto>().WithMany(p => p.Resenas).HasForeignKey(r => r.ProductoId);
+            e.HasOne(r => r.Usuario).WithMany().OnDelete(DeleteBehavior.Restrict);
         });
         m.Entity<CambioEstado>(e =>
         {

@@ -195,6 +195,9 @@ namespace Surprint.Infrastructure.Datos.Migraciones
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<Guid?>("ClaveSolicitud")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<int>("ClienteId")
                         .HasColumnType("int");
 
@@ -251,10 +254,12 @@ namespace Surprint.Infrastructure.Datos.Migraciones
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ClienteId");
-
                     b.HasIndex("Codigo")
                         .IsUnique();
+
+                    b.HasIndex("ClienteId", "ClaveSolicitud")
+                        .IsUnique()
+                        .HasFilter("[ClaveSolicitud] IS NOT NULL");
 
                     b.ToTable("Pedidos");
                 });
@@ -318,6 +323,41 @@ namespace Surprint.Infrastructure.Datos.Migraciones
                     b.ToTable("Productos");
                 });
 
+            modelBuilder.Entity("Surprint.Domain.Entidades.Resena", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Comentario")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("Estrellas")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("Fecha")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ProductoId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.HasIndex("ProductoId", "UsuarioId")
+                        .IsUnique();
+
+                    b.ToTable("Resenas");
+                });
+
             modelBuilder.Entity("Surprint.Domain.Entidades.Tecnica", b =>
                 {
                     b.Property<int>("Id")
@@ -367,6 +407,9 @@ namespace Surprint.Infrastructure.Datos.Migraciones
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<DateTime?>("BloqueadoHasta")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("Direccion")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
@@ -389,6 +432,9 @@ namespace Surprint.Infrastructure.Datos.Migraciones
                     b.Property<string>("Genero")
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("IntentosFallidos")
+                        .HasColumnType("int");
 
                     b.Property<string>("Nombre")
                         .IsRequired()
@@ -492,6 +538,23 @@ namespace Surprint.Infrastructure.Datos.Migraciones
                     b.Navigation("Categoria");
                 });
 
+            modelBuilder.Entity("Surprint.Domain.Entidades.Resena", b =>
+                {
+                    b.HasOne("Surprint.Domain.Entidades.Producto", null)
+                        .WithMany("Resenas")
+                        .HasForeignKey("ProductoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Surprint.Domain.Entidades.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Usuario");
+                });
+
             modelBuilder.Entity("Surprint.Domain.Entidades.Categoria", b =>
                 {
                     b.Navigation("Productos");
@@ -505,6 +568,11 @@ namespace Surprint.Infrastructure.Datos.Migraciones
                     b.Navigation("Historial");
 
                     b.Navigation("Lineas");
+                });
+
+            modelBuilder.Entity("Surprint.Domain.Entidades.Producto", b =>
+                {
+                    b.Navigation("Resenas");
                 });
 #pragma warning restore 612, 618
         }

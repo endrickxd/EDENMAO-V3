@@ -10,7 +10,7 @@ public record CategoriaDto(int Id, string Nombre, string Descripcion, int Cantid
 public record TecnicaDto(int Id, string Nombre, string Descripcion, decimal Precio);
 public record ProductoDto(int Id, string Nombre, string Descripcion, decimal Precio, int Stock, Silueta Silueta,
     string? ImagenUrl, List<string> Colores, List<string> Medidas, int CategoriaId, string Categoria,
-    List<TecnicaDto> Tecnicas);
+    List<TecnicaDto> Tecnicas, double? Calificacion, int CantidadResenas);
 
 public record GuardarCategoriaDto(string Nombre, string Descripcion);
 public record GuardarProductoDto(string Nombre, string Descripcion, decimal Precio, int Stock, Silueta Silueta,
@@ -50,7 +50,8 @@ public class CatalogoServicio(IContexto db)
     private static readonly Expression<Func<Producto, ProductoDto>> ADto = p => new ProductoDto(
         p.Id, p.Nombre, p.Descripcion, p.Precio, p.Stock, p.Silueta, p.ImagenUrl, p.Colores, p.Medidas,
         p.CategoriaId, p.Categoria.Nombre,
-        p.Tecnicas.OrderBy(t => t.Precio).Select(t => new TecnicaDto(t.Id, t.Nombre, t.Descripcion, t.Precio)).ToList());
+        p.Tecnicas.OrderBy(t => t.Precio).Select(t => new TecnicaDto(t.Id, t.Nombre, t.Descripcion, t.Precio)).ToList(),
+        p.Resenas.Average(r => (double?)r.Estrellas), p.Resenas.Count);
 
     public Task<List<CategoriaDto>> CategoriasAsync(CancellationToken ct) => db.Categorias
         .OrderBy(c => c.Id)
@@ -74,6 +75,9 @@ public class CatalogoServicio(IContexto db)
     {
         if (!await db.Categorias.AnyAsync(c => c.Id == datos.CategoriaId, ct))
             throw new ReglaDeNegocioException("Elige una categoría.");
+        var nombre = datos.Nombre.Trim();
+        if (await db.Productos.AnyAsync(p => p.Nombre == nombre && p.Id != id, ct))
+            throw new ReglaDeNegocioException("Ya existe un producto con ese nombre.");
         var tecnicas = await db.Tecnicas.Where(t => datos.TecnicaIds.Contains(t.Id)).ToListAsync(ct);
 
         Producto producto;
@@ -88,7 +92,7 @@ public class CatalogoServicio(IContexto db)
                 ?? throw new NoEncontradoException("El producto no existe.");
         }
 
-        producto.Nombre = datos.Nombre.Trim();
+        producto.Nombre = nombre;
         producto.Descripcion = datos.Descripcion.Trim();
         producto.Precio = datos.Precio;
         producto.Stock = datos.Stock;

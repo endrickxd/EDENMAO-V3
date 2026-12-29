@@ -4,7 +4,6 @@ public enum Rol { Cliente, Administrador }
 
 public enum Genero { Femenino, Masculino, Otro, PrefieroNoDecir }
 
-/// <summary>Toda persona con cuenta. Cliente y administrador comparten perfil; los distingue el rol.</summary>
 public class Usuario : Entidad
 {
     public required string Email { get; set; }
@@ -18,8 +17,29 @@ public class Usuario : Entidad
     public Rol Rol { get; set; } = Rol.Cliente;
     public bool Activo { get; set; } = true;
 
-    /// <summary>Cambia con la contraseña para invalidar las sesiones abiertas en otros equipos.</summary>
     public Guid SelloSeguridad { get; set; } = Guid.NewGuid();
+
+    public int IntentosFallidos { get; private set; }
+    public DateTime? BloqueadoHasta { get; private set; }
+
+    public const int MaximoDeIntentos = 5;
+    public static readonly TimeSpan DuracionDelBloqueo = TimeSpan.FromMinutes(15);
+
+    public bool EstaBloqueado(DateTime ahora) => BloqueadoHasta > ahora;
+
+    public void RegistrarFallo(DateTime ahora)
+    {
+        IntentosFallidos++;
+        if (IntentosFallidos < MaximoDeIntentos) return;
+        IntentosFallidos = 0;
+        BloqueadoHasta = ahora + DuracionDelBloqueo;
+    }
+
+    public void RegistrarAcceso()
+    {
+        IntentosFallidos = 0;
+        BloqueadoHasta = null;
+    }
 
     public string NombreCompleto => $"{Nombre} {Apellido}";
 }

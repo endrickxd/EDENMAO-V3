@@ -21,10 +21,10 @@ public class RegistroValidator : AbstractValidator<RegistroDto>
 {
     public RegistroValidator()
     {
-        RuleFor(x => x.Nombre).Texto("tu nombre", 50);
-        RuleFor(x => x.Apellido).Texto("tu apellido", 50);
+        RuleFor(x => x.Nombre).NombrePropio("tu nombre");
+        RuleFor(x => x.Apellido).NombrePropio("tu apellido");
         RuleFor(x => x.Email).Texto("tu correo", 150)
-            .EmailAddress().WithMessage("Escribe un correo válido, por ejemplo nombre@correo.com.");
+            .Matches(@"^\s*[^@\s]+@[^@\s]+\.[^@\s]{2,}\s*$").WithMessage("Escribe un correo válido, por ejemplo nombre@correo.com.");
         RuleFor(x => x.Clave).Clave();
     }
 }
@@ -42,8 +42,8 @@ public class PerfilValidator : AbstractValidator<PerfilDto>
 {
     public PerfilValidator()
     {
-        RuleFor(x => x.Nombre).Texto("tu nombre", 50);
-        RuleFor(x => x.Apellido).Texto("tu apellido", 50);
+        RuleFor(x => x.Nombre).NombrePropio("tu nombre");
+        RuleFor(x => x.Apellido).NombrePropio("tu apellido");
         RuleFor(x => x.Telefono).Telefono().When(x => !string.IsNullOrWhiteSpace(x.Telefono));
         RuleFor(x => x.Direccion).MaximumLength(200).WithMessage("Usa 200 caracteres como máximo.");
         RuleFor(x => x.Genero).IsInEnum().WithMessage("Elige una opción de la lista.");
@@ -61,7 +61,6 @@ public class CambioClaveValidator : AbstractValidator<CambioClaveDto>
 
 public class CuentasServicio(IContexto db, IHasherDeClaves hasher, IAlmacenDeImagenes imagenes)
 {
-    // Se compara también cuando el correo no existe, para que el tiempo de respuesta no lo delate.
     private static string? _hashFicticio;
 
     public async Task<Usuario> RegistrarAsync(RegistroDto datos, CancellationToken ct)
@@ -89,11 +88,29 @@ public class CuentasServicio(IContexto db, IHasherDeClaves hasher, IAlmacenDeIma
         _hashFicticio ??= hasher.Crear(Guid.NewGuid().ToString());
         var coincide = hasher.Coincide(usuario?.PasswordHash ?? _hashFicticio, datos.Clave);
 
+        var ahora = DateTime.UtcNow;
+        if (usuario?.EstaBloqueado(ahora) == true) throw Bloqueo(usuario, ahora);
         if (usuario is null || !coincide)
+        {
+            if (usuario is not null)
+            {
+                usuario.RegistrarFallo(ahora);
+                await db.SaveChangesAsync(ct);
+                if (usuario.EstaBloqueado(ahora)) throw Bloqueo(usuario, ahora);
+            }
             throw new CredencialesException("El correo o la contraseña no coinciden.");
+        }
         if (!usuario.Activo)
             throw new CredencialesException("Esta cuenta está desactivada. Escríbenos por WhatsApp para reactivarla.");
+        usuario.RegistrarAcceso();
+        await db.SaveChangesAsync(ct);
         return usuario;
+    }
+
+    private static BloqueoException Bloqueo(Usuario usuario, DateTime ahora)
+    {
+        var minutos = (int)Math.Ceiling((usuario.BloqueadoHasta!.Value - ahora).TotalMinutes);
+        return new BloqueoException($"Demasiados intentos. Vuelve a probar en {minutos} {(minutos == 1 ? "minuto" : "minutos")}.");
     }
 
     public async Task<Usuario> ObtenerAsync(int id, CancellationToken ct) =>

@@ -35,7 +35,6 @@ public static class Sesion
         new AuthenticationProperties { IsPersistent = true });
 }
 
-/// <summary>Ejecuta el validador de FluentValidation del cuerpo antes de llegar al endpoint.</summary>
 public class FiltroDeValidacion<T> : IEndpointFilter where T : class
 {
     public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext c, EndpointFilterDelegate siguiente)
@@ -61,6 +60,7 @@ public class ManejadorDeErrores(IProblemDetailsService problemas, ILogger<Maneja
         var (codigo, titulo) = error switch
         {
             CredencialesException => (401, error.Message),
+            BloqueoException => (429, error.Message),
             NoEncontradoException => (404, error.Message),
             ReglaDeNegocioException => (409, error.Message),
             DbUpdateException => (409, "Alguien modificó estos datos al mismo tiempo. Inténtalo de nuevo."),

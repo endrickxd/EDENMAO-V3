@@ -5,6 +5,7 @@ public enum EstadoPedido { Recibido, EnDiseno, EsperandoAprobacion, EnProduccion
 public class Pedido : Entidad
 {
     public string Codigo { get; private set; } = "";
+    public Guid? ClaveSolicitud { get; private set; }
     public int ClienteId { get; private set; }
     public Usuario Cliente { get; private set; } = null!;
     public EstadoPedido Estado { get; private set; }
@@ -12,7 +13,6 @@ public class Pedido : Entidad
     public string Direccion { get; private set; } = "";
     public string? Notas { get; private set; }
 
-    /// <summary>Boceto que el cliente debe aprobar antes de imprimir.</summary>
     public string? PruebaUrl { get; private set; }
 
     public decimal Subtotal { get; private set; }
@@ -27,12 +27,13 @@ public class Pedido : Entidad
     private Pedido() { }
 
     public Pedido(string codigo, Usuario cliente, string telefono, string direccion, string? notas,
-        IEnumerable<LineaPedido> lineas, decimal porcentajeItbis)
+        IEnumerable<LineaPedido> lineas, decimal porcentajeItbis, Guid? claveSolicitud = null)
     {
         Lineas = [.. lineas];
         if (Lineas.Count == 0) throw new ReglaDeNegocioException("El pedido no tiene productos.");
 
         Codigo = codigo;
+        ClaveSolicitud = claveSolicitud;
         ClienteId = cliente.Id;
         Cliente = cliente;
         Telefono = telefono;
@@ -49,9 +50,6 @@ public class Pedido : Entidad
     public bool SePuedeCancelar =>
         Estado is EstadoPedido.Recibido or EstadoPedido.EnDiseno or EstadoPedido.EsperandoAprobacion;
 
-    /// <summary>
-    /// Siguiente paso que da el taller. Es null cuando le toca al cliente aprobar o el pedido terminó.
-    /// </summary>
     public EstadoPedido? SiguientePasoDelTaller => Estado switch
     {
         EstadoPedido.Recibido => EstadoPedido.EnDiseno,
@@ -106,7 +104,6 @@ public class Pedido : Entidad
     }
 }
 
-/// <summary>Copia el nombre y los precios del momento: un cambio en el catálogo no altera pedidos viejos.</summary>
 public class LineaPedido
 {
     public int Id { get; set; }
@@ -134,14 +131,12 @@ public class CambioEstado
     public DateTime Fecha { get; set; } = DateTime.UtcNow;
 }
 
-/// <summary>Comprobante interno, sin valor fiscal (no lleva NCF).</summary>
 public class Factura
 {
     public int Id { get; set; }
     public int PedidoId { get; set; }
     public required string Numero { get; set; }
 
-    /// <summary>Forma parte del enlace público que se comparte por WhatsApp; no se puede adivinar.</summary>
     public Guid Token { get; set; } = Guid.NewGuid();
     public DateTime FechaEmision { get; set; } = DateTime.UtcNow;
 }

@@ -30,7 +30,6 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 {
     o.Cookie.Name = "surprint";
     o.Cookie.HttpOnly = true;
-    // Strict impide que otro sitio use la sesión: es la defensa contra CSRF.
     o.Cookie.SameSite = SameSiteMode.Strict;
     o.Cookie.SecurePolicy = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
     o.ExpireTimeSpan = TimeSpan.FromDays(7);
@@ -101,7 +100,6 @@ app.MapFallbackToFile("index.html");
 
 app.Run();
 
-// Una cuenta desactivada, o una contraseña cambiada, cierra las sesiones que ya estaban abiertas.
 static async Task ValidarSesionAsync(CookieValidatePrincipalContext c)
 {
     var db = c.HttpContext.RequestServices.GetRequiredService<IContexto>();
