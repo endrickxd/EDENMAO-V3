@@ -1,0 +1,113 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/archivo/wdth.css';
+
+@custom-variant dark (&:where([data-tema='oscuro'], [data-tema='oscuro'] *));
+
+:root {
+  --papel: #f3f4fb;
+  --hoja: #ffffff;
+  --tinta: #14163d;
+  --suave: #565a80;
+  --linea: #d3d6ec;
+  --accion: #2323d9;
+  --sobre-accion: #ffffff;
+  --enlace: #2323d9;
+  --peligro: #b80f4f;
+  --exito: #14663f;
+  color-scheme: light;
+}
+
+[data-tema='oscuro'] {
+  --papel: #11133b;
+  --hoja: #1b1e55;
+  --tinta: #f1f2ff;
+  --suave: #b3b7e3;
+  --linea: #363a80;
+  --accion: #ffdd00;
+  --sobre-accion: #14163d;
+  --enlace: #ffdd00;
+  --peligro: #ff8fbd;
+  --exito: #7fe0ae;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-papel: var(--papel);
+  --color-hoja: var(--hoja);
+  --color-tinta: var(--tinta);
+  --color-suave: var(--suave);
+  --color-linea: var(--linea);
+  --color-accion: var(--accion);
+  --color-sobre-accion: var(--sobre-accion);
+  --color-enlace: var(--enlace);
+  --color-peligro: var(--peligro);
+  --color-exito: var(--exito);
+  --color-azul: #2323d9;
+  --color-amarillo: #ffdd00;
+  --color-magenta: #e4127b;
+  --color-marino: #14163d;
+  --font-sans: 'Archivo Variable', system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-papel text-tinta antialiased transition-colors duration-300;
+  }
+  h1,
+  h2 {
+    font-stretch: 120%;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    line-height: 1.02;
+    text-wrap: balance;
+  }
+  h3 {
+    font-weight: 700;
+  }
+  button,
+  [role='button'],
+  label[for],
+  select {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    outline: 3px solid var(--enlace);
+    outline-offset: 2px;
+  }
+}
+
+@utility contenedor {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 76rem;
+  padding-inline: clamp(1rem, 4vw, 2.5rem);
+}
+
+@utility campo {
+  width: 100%;
+  min-height: 2.875rem;
+  border: 1.5px solid var(--linea);
+  border-radius: 0.5rem;
+  background: var(--hoja);
+  padding: 0.5rem 0.875rem;
+  color: var(--tinta);
+  &::placeholder {
+    color: var(--suave);
+  }
+  &[aria-invalid='true'] {
+    border-color: var(--peligro);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
