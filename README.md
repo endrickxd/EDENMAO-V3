@@ -4,7 +4,7 @@ Tienda en línea de un taller de personalización de Villa Jaragua, República D
 
 ## Cómo nace
 
-Empezó como EDENMAO, un proyecto universitario hecho con Blazor para practicar arquitectura limpia. Con el tiempo se retomó para darle un uso real: ser la tienda de SurPrint, un taller que imprime camisetas, tazas, gorras, afiches y tarjetas con el diseño de cada cliente. El backend y el sitio se rehicieron, y los commits originales siguen en el historial.
+Empezó como EDENMAO, un proyecto universitario hecho con Blazor para practicar arquitectura limpia. Con el tiempo se retomó para darle un uso real: ser la tienda de SurPrint, un taller que imprime camisetas, tazas, gorras, afiches y tarjetas con el diseño de cada cliente.
 
 ## Qué hace
 
@@ -36,14 +36,6 @@ Empezó como EDENMAO, un proyecto universitario hecho con Blazor para practicar 
 
 El backend sigue la arquitectura limpia: cada capa solo conoce a las que tiene más adentro, y el dominio no depende de ninguna.
 
-```mermaid
-flowchart LR
-    Web[web<br/>React] -->|HTTP| Api
-    Api --> Infrastructure
-    Api --> Application
-    Infrastructure --> Application
-    Application --> Domain
-```
 
 | Capa | Responsabilidad |
 | --- | --- |
